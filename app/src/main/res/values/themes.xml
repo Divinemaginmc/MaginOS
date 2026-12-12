@@ -23,15 +23,4 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <!--
-      Splash screen window theme (core-splashscreen). Brand mark only, no spinner
-      for instant perceived start. Used only by the Settings activity; Home starts
-      with its own hand-drawn Genesis Core so there is never a duplicate splash.
-    -->
-    <style name="Theme.MaginOS.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/genesis_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_core</item>
-        <item name="postSplashScreenTheme">@style/Theme.MaginOS</item>
-        <item name="windowSplashScreenAnimationDuration">180</item>
-    </style>
 </resources>
