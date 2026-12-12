@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and below: include only user preferences. No app index or transient data.
+-->
+<full-backup-content>
+    <include domain="file" path="datastore/" />
+    <exclude domain="file" path="cache/" />
+    <exclude domain="database" path="." />
+</full-backup-content>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GENESIS palette — do not drift without updating docs/DESIGN_SYSTEM.md -->
+    <color name="genesis_background">#07090E</color>
+    <color name="genesis_surface">#11151D</color>
+    <color name="genesis_surface_raised">#1B222D</color>
+    <color name="genesis_text">#F4F7FC</color>
+    <color name="genesis_text_secondary">#B8C7DB</color>
+    <color name="genesis_aurora_blue">#7DAAFF</color>
+    <color name="genesis_crystal_mint">#72E5D0</color>
+    <color name="genesis_atmospheric_violet">#A18BFF</color>
+    <color name="genesis_ink">#05070B</color>
+</resources>

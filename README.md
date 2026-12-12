@@ -1,1 +1,123 @@
-# MaginOS
+# Magin OS
+
+**GENESIS · Phase One**
+*One home. Every Magin.*
+
+Magin OS is an original, native Android **Home** application written in Kotlin and
+Jetpack Compose. It is not a ROM, does not touch system partitions, does not clone
+another launcher, and does not merge application repositories. It installs like an
+ordinary app and becomes Home only when **you** choose it through Android's
+official Home selection.
+
+This repository is the flagship home experience for the Magin application
+ecosystem — and the foundation it will grow from.
+
+---
+
+## What exists today (honest status)
+
+| Area | State |
+|---|---|
+| Kotlin + Compose project, committed Gradle wrapper | ✅ |
+| Native HOME activity (`MAIN/HOME/DEFAULT` + separate `MAIN/LAUNCHER`) | ✅ |
+| Official Home role request (RoleManager, API 29+) + system settings fallback | ✅ |
+| Original Genesis wallpaper, Genesis Core brand object, app icon | ✅ |
+| Bespoke dimensional icon family for 8 Magin products | ✅ (2 interim vector marks) |
+| Live clock, date, greeting, optional seconds | ✅ |
+| Favorites on Home, editable dock, long-press actions | ✅ |
+| Real app launching through `LauncherApps` | ✅ |
+| Instant local search + A–Z drawer with swipe-up | ✅ |
+| Magin ecosystem registry with installed / missing / future / manual-link states | ✅ |
+| Persistent preferences (DataStore), real recent launches (Room) | ✅ |
+| Reduced motion, large-font and small-screen handling | ✅ |
+| Unit tests (20) · lint · debug APK in CI with APK contract verification | ✅ |
+| Spaces, widgets, notifications dots, Ask Magin network, icon packs | ⏳ Phase Two (documented seams only) |
+
+**Not yet verified on physical hardware in this environment:** the APK build and
+on-device behavior. The project is written and CI-validated; a real device pass is
+the next step and the checklist is in [`docs/TESTING.md`](docs/TESTING.md).
+
+### Design preview
+
+![GENESIS Home composition](docs/assets/genesis-home-preview.webp)
+
+*Illustrative composition render built from the product's own wallpaper, artwork,
+palette, type and measurements — see `docs/DESIGN_SYSTEM.md` §10b. Not a device
+screenshot.*
+
+---
+
+## Security & privacy posture
+
+- **No** Accessibility Service, Device Administrator, Usage Access, root, or
+  overlay permission.
+- **No** broad installed-app permission: discovery uses `LauncherApps` plus a
+  narrowly scoped `<queries>` intent declaration.
+- **No** silent installs, **no** reading other apps' private data.
+- **No** secrets, API keys, signing material or generated APKs in the repository.
+- Search and app indexing stay on the device. Nothing is uploaded.
+- Launch history is local-only (Room), bounded, pruned after 60 days, and excluded
+  from system backup. Personalization preferences *are* included in backup.
+
+---
+
+## Build
+
+```bash
+# Debug APK (needs JDK 17 and Android SDK platform 35 + build-tools 35.0.0)
+./gradlew :app:assembleDebug
+
+# Tests and lint
+./gradlew :app:testDebugUnitTest :app:lintDebug
+
+# Local pre-flight (mirrors CI and verifies the APK contract)
+./scripts/check.sh
+```
+
+CI (`.github/workflows/android.yml`) runs tests → lint → assemble, then verifies
+the packaged APK's application id, debug signature and HOME category, and uploads
+`maginos-debug-apk`. Minimal permissions: `contents: read`.
+
+Signing: release signing is deliberately unconfigured in source. See
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+
+---
+
+## Documentation
+
+- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — GENESIS color, materials, type, motion, art direction
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — runtime graph, threading, failure modes
+- [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md) — registry, matching precedence, contracts for Magin apps
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — phases, scope boundaries, engineering guardrails
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — build, signing, repository protection
+- [`docs/TESTING.md`](docs/TESTING.md) — what CI proves, device checklist, instrumented tests
+
+---
+
+## Project layout
+
+```
+app/src/main/java/io/github/divinemaginmc/maginos/
+  launcher/        HOME activity, role handling, application container
+  home/            Home surface, hero clock, dock, sheets, ViewModel
+  drawer/          App drawer + search field + A–Z index
+  search/          Pure ranking engine and search surface seam
+  spaces/          Phase Two seam (no fake UI)
+  widgets/         Phase Two seam (no fake UI)
+  ecosystem/       Integration contracts (registry is in data/model)
+  personalization/ Phase Two seam
+  settings/        In-place Settings overlay + deep-link activity
+  designsystem/    GENESIS palette, type, materials, Core, icon rendering
+  data/            model · repo · prefs (DataStore) · db (Room)
+```
+
+---
+
+## A note on the ecosystem
+
+Magin X, maginx-Agent, MaginCut, MaginPlay, MaginMemory, MaginXLinux, Absolution,
+Magin Ground, OpenCity-Magin and future Magin apps remain **independent
+applications**. Magin OS knows about them through a versioned registry, links them
+honestly, and never claims to contain them.
+
+*GENESIS is the foundation. Make it extraordinary — then build on it.*

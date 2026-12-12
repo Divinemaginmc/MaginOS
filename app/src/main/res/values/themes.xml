@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Base theme. The launcher UI itself is fully Compose-rendered; this theme
+      keeps the window edge-to-edge and dark so there is never a white flash.
+    -->
+    <style name="Theme.MaginOS" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/genesis_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowActivityTransitions">true</item>
+    </style>
+
+    <style name="Theme.MaginOS.Transparent" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!--
+      Splash screen window theme (core-splashscreen). Brand mark only, no spinner
+      for instant perceived start. Used only by the Settings activity; Home starts
+      with its own hand-drawn Genesis Core so there is never a duplicate splash.
+    -->
+    <style name="Theme.MaginOS.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/genesis_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_core</item>
+        <item name="postSplashScreenTheme">@style/Theme.MaginOS</item>
+        <item name="windowSplashScreenAnimationDuration">180</item>
+    </style>
+</resources>
