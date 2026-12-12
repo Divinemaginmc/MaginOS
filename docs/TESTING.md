@@ -11,23 +11,33 @@ verified in this environment**, and **what only you can verify on a device**.
 
 | Step | Proves |
 |---|---|
-| `:app:testDebugUnitTest` | 20 pure-logic tests: search ranking, ecosystem resolution, dock/favorites reconciliation, work-profile ordering, seeder behavior |
-| `:app:lintDebug` | Manifest/API correctness, resource references, no missing translations for unused strings, etc. |
+| `:app:testDebugUnitTest` | 26 pure-logic tests: search ranking, ecosystem resolution, dock/favorites reconciliation, work-profile ordering, seeder behavior, app-key parsing |
+| `:app:lintDebug` | Manifest/API correctness, public-SDK usage, resource references, backup-policy validity. Errors fail the build; the current tree is at **0 errors / 0 warnings**. |
 | `:app:assembleDebug` | The full Kotlin + Compose + Room + DataStore graph compiles and packages |
-| APK contract check | `applicationId == io.github.divinemaginmc.maginos`, debug signature present, `MaginHomeActivity` in the merged manifest, `android.intent.category.HOME` declared |
+| APK contract check | `applicationId == io.github.divinemaginmc.maginos`, debug signature present, `MaginHomeActivity` in the merged manifest, `android.intent.category.HOME` **and** `LAUNCHER` declared, and no `QUERY_ALL_PACKAGES` / usage-access / accessibility permission |
 | Artifact upload | The debug APK is downloadable as `maginos-debug-apk` |
 
 Unit tests are the only tests executed automatically. They are meaningful:
-they caught two real defects during development (drawer ordering across profiles
-and an out-of-range persisted grid value).
+they caught three real defects during development (drawer ordering across
+profiles, an out-of-range persisted grid value, and duplicate dock entries).
+
+The workflow has been executed end-to-end on this branch and passes every step.
+The produced APK was also inspected: ~11 MB debug build, `compileSdk`/`targetSdk`
+35 with `minSdk` 26, and exactly one manifest permission — Android's
+auto-generated `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No dangerous
+permission, no `QUERY_ALL_PACKAGES`, no accessibility service.
 
 ---
 
 ## 2. What was verified while building Phase One
 
 - Kotlin sources were compiled with an official Kotlin compiler (2.5.0) against
-  Android/AndroidX stubs for the pure layers, and all 20 unit tests were
+  Android/AndroidX stubs for the pure layers, and all 26 unit tests were
   executed and passed.
+- The full Android compilation (RenderScript-free Kotlin + Compose + Room/KSP +
+  DataStore) was validated by the CI workflow, and every Kotlin compile error it
+  surfaced was fixed rather than suppressed. The final CI run has zero compile
+  errors, zero lint errors and zero lint warnings.
 - Artwork was rendered, optimized to WebP, and visually reviewed as a contact
   sheet.
 - The Gradle wrapper (script + wrapper jar) is taken from the official Gradle

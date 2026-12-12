@@ -30,12 +30,22 @@ ecosystem — and the foundation it will grow from.
 | Magin ecosystem registry with installed / missing / future / manual-link states | ✅ |
 | Persistent preferences (DataStore), real recent launches (Room) | ✅ |
 | Reduced motion, large-font and small-screen handling | ✅ |
-| Unit tests (20) · lint · debug APK in CI with APK contract verification | ✅ |
+| Unit tests (26) · lint · debug APK in CI with APK contract verification | ✅ green |
 | Spaces, widgets, notifications dots, Ask Magin network, icon packs | ⏳ Phase Two (documented seams only) |
 
-**Not yet verified on physical hardware in this environment:** the APK build and
-on-device behavior. The project is written and CI-validated; a real device pass is
-the next step and the checklist is in [`docs/TESTING.md`](docs/TESTING.md).
+**What has actually been proven, and what has not:**
+
+- ✅ **CI builds a real APK.** The `Magin OS — Validate & Build` workflow passes
+  unit tests, lint with **zero errors and zero warnings**, `assembleDebug`, and a
+  contract check run against the packaged APK (application id, debug signature,
+  `MaginHomeActivity`, `CATEGORY_HOME` **and** `CATEGORY_LAUNCHER`, and an
+  assertion that no privileged permission ships).
+- ✅ **The APK was inspected.** ~11 MB debug build, targeting SDK 35 with
+  minSdk 26, declaring exactly one permission: Android's auto-generated
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+- ❌ **Not yet run on a physical device or emulator.** Nothing in this repository
+  claims on-device behaviour that has not been observed; the checklist that a
+  device pass must satisfy is in [`docs/TESTING.md`](docs/TESTING.md).
 
 ### Design preview
 

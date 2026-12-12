@@ -61,6 +61,24 @@ The manifest declares an intent query for `MAIN/LAUNCHER` plus explicit
 `<package>` entries for known Magin identifiers. This is the narrow, policy-aligned
 way to see launchable apps; `QUERY_ALL_PACKAGES` is not used.
 
+## Profiles and public SDK boundaries
+
+App identity is the triple `package | activity | userSerial`. The serial comes
+from `UserManager.getSerialNumberForUser(UserHandle)`, which is documented public
+API, and profiles are enumerated with `LauncherApps.getProfiles()` intersected
+with that. Two tempting shortcuts are deliberately **not** used because they are
+not part of the public SDK and would break on stricter ROMs:
+
+- `UserHandle.getIdentifier()` — hidden system API (verified against AOSP
+  `core/api/current.txt`).
+- `LauncherApps.getApplicationIcon(...)` — not public; icons come from
+  `LauncherActivityInfo.getBadgedIcon(density)`, which also applies the
+  platform's work-profile badge.
+
+A profile mismatch never blocks the launcher: if a serial can no longer be
+resolved, the launch target falls back to the current user and a failure is
+reported honestly rather than silently retried.
+
 ## Failure modes and responses
 
 | Failure | Response |
