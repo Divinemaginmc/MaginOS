@@ -509,5 +509,3 @@ private fun EmptyDrawer() {
         Text(text = stringResource(R.string.drawer_empty_body), style = GenesisText.Body)
     }
 }
-EOF
-echo done
