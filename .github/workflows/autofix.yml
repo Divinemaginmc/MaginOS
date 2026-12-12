@@ -14,55 +14,46 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build and inspect the APK
+      - name: Release build + inventory accounting
         run: |
           set +e
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --console=plain > /tmp/b.log 2>&1; B=$?
+          ./gradlew :app:assembleDebug :app:assembleRelease --console=plain > /tmp/r.log 2>&1; R=$?
           APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
-            echo "assemble_exit=$B"
+            echo "build_exit=$R"
             echo
-            echo "## APK"
+            echo "## APK sizes"
             echo '```'
-            ls -lh "$APK" | awk '{print $5, $9}'
-            echo '```'
-            echo
-            echo "## aapt2 badging"
-            echo '```'
-            "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^application:|^launchable-activity:|^sdkVersion|^targetSdkVersion|^uses-permission|^native-code|^feature" | head -20
+            find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \; | awk '{print $5, $9}'
             echo '```'
             echo
-            echo "## manifest: activities + intent filters"
+            echo "## release warnings (R8/dex)"
             echo '```'
-            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -E "E: activity|A: android:name|category|action|E: intent-filter|E: queries|E: uses-permission" | sed -E 's/^[[:space:]]+//' | head -70
-            echo '```'
-            echo
-            echo "## signature"
-            echo '```'
-            "$BT/apksigner" verify --print-certs "$APK" | head -6
+            grep -iE "warning|error|cannot|missing" /tmp/r.log | grep -v "^w: " | head -30
             echo '```'
             echo
-            echo "## permissions declared"
+            echo "## what is in classes.dex (top packages)"
             echo '```'
-            unzip -p "$APK" AndroidManifest.xml > /tmp/m.bin
-            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -A1 "E: uses-permission" | grep 'android:name' | sed -E 's/.*="([^"]+)".*/\1/' | sort -u
-            echo '```'
-            echo
-            echo "## DEX classes (top-level packages)"
-            echo '```'
-            unzip -l "$APK" | grep -E "classes.*dex" | awk '{print $4, $1}'
+            unzip -l "$APK" | grep -E "classes[0-9]*\.dex" | awk '{print $1, $4}'
             echo '```'
             echo
-            echo "## asset inventory"
+            echo "## dex sizes as % of APK"
             echo '```'
-            unzip -l "$APK" | grep -E "res/drawable|res/font|assets/" | awk '{print $4}' | head -40
+            unzip -l "$APK" | grep -E "\.dex$" | awk '{s+=$1} END {printf "total dex: %.1f MB\n", s/1048576}'
+            ls -l "$APK" | awk '{printf "apk: %.1f MB\n", $5/1048576}'
+            echo '```'
+            echo
+            echo "## manifest: every activity"
+            echo '```'
+            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -B0 -A2 "E: activity" | grep -E "E: activity|android:name" | grep -v "0x01010003" | head -40
+            "$BT/aapt2" dump badging "$APK" | grep -E "^application:" | head -2
             echo '```'
           } > ci-feedback.md
           git config user.name "maginos-ci"
           git config user.email "ci@users.noreply.github.com"
           git add ci-feedback.md
-          git commit -m "ci: APK inspection report [skip ci]" || true
+          git commit -m "ci: release build + size accounting [skip ci]" || true
           git push || true
           exit 0
