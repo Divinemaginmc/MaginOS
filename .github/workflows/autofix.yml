@@ -14,21 +14,29 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build and record diagnostics on the branch
+      - name: Lint only, dump every error
         run: |
           set +e
           chmod +x gradlew
-          ./gradlew :app:lintDebug --console=plain > /tmp/l.log 2>&1; L=$?
-          ./gradlew :app:assembleDebug --console=plain >> /tmp/l.log 2>&1; B=$?
+          ./gradlew :app:lintDebug --console=plain > /tmp/l.log 2>&1
           {
-            echo "lint_exit=$L"
-            echo "assemble_exit=$B"
+            echo "lint_exit=$?"
+            echo
+            echo '### ALL ERRORS'
             echo '```'
-            grep -nE "^e: |Error:|error:|What went wrong|Execution failed for task|> Task .* FAILED|Lint found|fatal" /tmp/l.log | head -80
+            if [ -f app/build/reports/lint-results-debug.txt ]; then
+              grep -E "^/home.*: Error:" app/build/reports/lint-results-debug.txt | sed 's#/home/runner/work/MaginOS/MaginOS/##'
+            else
+              grep -nE "Error:" /tmp/l.log | head -40
+            fi
             echo '```'
             echo
-            echo '### lint text report (if produced)'
-            ls app/build/reports/lint-results-debug.txt 2>/dev/null && head -60 app/build/reports/lint-results-debug.txt
+            echo '### ALL WARNINGS'
+            echo '```'
+            if [ -f app/build/reports/lint-results-debug.txt ]; then
+              grep -E "^/home.*: Warning:" app/build/reports/lint-results-debug.txt | sed 's#/home/runner/work/MaginOS/MaginOS/##' | head -40
+            fi
+            echo '```'
           } > ci-feedback.md
           git config user.name "maginos-ci"
           git config user.email "ci@users.noreply.github.com"
