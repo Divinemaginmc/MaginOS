@@ -61,7 +61,7 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
         val profiles = runCatching { um.userProfiles }.getOrElse { listOf(self) }
         // Include the current profile and (API 26+) any profiles where the launcher
         // role is available. We never try to cross a profile boundary the OS refuses.
-        return (profiles.map { it.userHandle } + self).distinctBy { it.hashCode() }
+        return (profiles + self).distinctBy { profileId(it) }
     }
 
     fun start() {
@@ -97,7 +97,7 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                 launcher.getActivityList(null, user)
             }.getOrNull().orEmpty()
             val isWork = runCatching {
-                userManager?.isManagedProfile(profileId(user)) ?: false
+                isSecondaryProfile(user)
             }.getOrDefault(false)
             val serial = userSerial(user)
             for (info in activities) {
@@ -108,8 +108,9 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                         activityName = info.componentName.className,
                         label = label.ifBlank { info.applicationInfo.packageName },
                         userSerial = serial,
-                        icon = runCatching { launcher.getApplicationIcon(info.applicationInfo.packageName, user) }
-                            .getOrNull(),
+                        icon = runCatching {
+                            launcher.getApplicationIcon(info.componentName, user)
+                        }.getOrNull(),
                         isWorkProfile = isWork,
                         key = AppKey(info.applicationInfo.packageName, info.componentName.className, serial),
                     )
@@ -247,7 +248,22 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
      * (0 for the owner, 10+ for work profiles). We deliberately avoid
      * `UserManager.getSerialNumberForUser`, which is not part of the public SDK.
      */
-    private fun profileId(user: AndroidUserHandle): Int = user.identifier
+    /**
+     * Secondary-profile flag.
+     *
+     * The only public managed-profile query (`UserManager.isManagedProfile()`)
+     * answers for the *calling* process, not for an arbitrary profile, and the
+     * per-user overload is a hidden/system API. We therefore use the honest
+     * public signal: an app belongs to a secondary profile when its user id
+     * differs from ours. That is exactly the distinction a launcher needs for
+     * ordering and badges, and it never crosses a profile boundary the OS
+     * would refuse anyway.
+     */
+    private fun isSecondaryProfile(user: AndroidUserHandle): Boolean =
+        profileId(user) != profileId(android.os.Process.myUserHandle())
+
+    private fun profileId(user: AndroidUserHandle): Int =
+        runCatching { user.identifier }.getOrDefault(AppInfo.NO_USER)
 
     private fun userSerial(user: AndroidUserHandle): Long =
         runCatching { profileId(user).toLong() }.getOrDefault(AppInfo.NO_USER.toLong())

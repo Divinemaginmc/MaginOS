@@ -139,7 +139,7 @@ class LauncherPreferences(private val context: Context) {
     }
 
     private fun Preferences.toLauncherPrefs(): LauncherPrefs {
-        val assignments = this.asMap
+        val assignments = this.asMap()
             .filterKeys { it.name.startsWith(Keys.ecosystemAssignmentPrefix) }
             .mapNotNull { (k, v) ->
                 val value = v as? String ?: return@mapNotNull null
@@ -170,8 +170,8 @@ class LauncherPreferences(private val context: Context) {
      */
     private fun readOrdered(
         p: Preferences,
-        setKey: androidx.datastore.preferences.core.PreferencesKey<Set<String>>,
-        orderKey: androidx.datastore.preferences.core.PreferencesKey<String>,
+        setKey: Preferences.Key<Set<String>>,
+        orderKey: Preferences.Key<String>,
     ): List<String> {
         val members = p[setKey].orEmpty()
         if (members.isEmpty()) return emptyList()
@@ -186,8 +186,8 @@ class LauncherPreferences(private val context: Context) {
 
     private fun writeOrdered(
         p: androidx.datastore.preferences.core.MutablePreferences,
-        setKey: androidx.datastore.preferences.core.PreferencesKey<Set<String>>,
-        orderKey: androidx.datastore.preferences.core.PreferencesKey<String>,
+        setKey: Preferences.Key<Set<String>>,
+        orderKey: Preferences.Key<String>,
         keys: List<String>,
     ) {
         val clean = keys.filter { it.isNotBlank() }.distinct()

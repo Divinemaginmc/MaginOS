@@ -64,7 +64,7 @@ class MaginViewModel(
     val searchSections = combine(_query, repository.state) { q, s ->
         q to s
     }.map { (q, s) ->
-        io.github.divinemaginmc.maginos.search.SearchEngine.sections(
+        io.github.divinemaginmc.maginos.search.sections(
             apps = s.apps,
             query = q,
             maginPackages = s.ecosystem.mapNotNull { slot -> slot.app?.let { it.packageName to slot.entry.id } }.toMap(),

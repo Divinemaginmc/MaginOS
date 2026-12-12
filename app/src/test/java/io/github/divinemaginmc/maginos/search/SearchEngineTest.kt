@@ -90,7 +90,7 @@ class SearchEngineTest {
             "io.github.divinemaginmc.maginmemory" to "maginmemory",
             "io.github.divinemaginmc.maginplay" to "maginplay",
         )
-        val sections = SearchEngine.sections(apps, "m", maginPackages)
+        val sections = sections(apps, "m", maginPackages)
         assertTrue(sections.magin.all { it.packageName in maginPackages })
         assertTrue(sections.magin.size <= 4)
     }

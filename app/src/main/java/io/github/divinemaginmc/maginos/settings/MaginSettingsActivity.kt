@@ -24,6 +24,9 @@ import io.github.divinemaginmc.maginos.home.MaginViewModel
  */
 class MaginSettingsActivity : ComponentActivity() {
 
+    /** Stable Activity reference for lambdas composed inside BoxScope. */
+    private val activity get() = this
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -46,10 +49,10 @@ class MaginSettingsActivity : ComponentActivity() {
                             // This activity has no ActivityResult plumbing for the role prompt,
                             // so it routes straight to the documented system Home settings screen.
                             io.github.divinemaginmc.maginos.launcher.HomeRoleController
-                                .openHomeSettings(this)
+                                .openHomeSettings(activity)
                         },
                         onOpenSystemHomeSettings = {
-                            io.github.divinemaginmc.maginos.launcher.HomeRoleController.openHomeSettings(this)
+                            io.github.divinemaginmc.maginos.launcher.HomeRoleController.openHomeSettings(activity)
                         },
                         onOpenAppInfoForSelf = {
                             runCatching {

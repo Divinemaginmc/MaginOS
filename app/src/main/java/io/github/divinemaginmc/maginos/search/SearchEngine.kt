@@ -82,12 +82,12 @@ data class SearchSections(
     val apps: List<AppInfo>,
 )
 
-fun SearchEngine.sections(
+fun sections(
     apps: List<AppInfo>,
     query: String,
     maginPackages: Map<String, String>,
 ): SearchSections {
-    val ranked = rank(apps, query)
+    val ranked = SearchEngine.rank(apps, query)
     val magin = ArrayList<AppInfo>()
     val rest = ArrayList<AppInfo>()
     for (r in ranked) {

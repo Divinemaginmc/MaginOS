@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,12 +32,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -348,7 +351,7 @@ private fun RecentRail(
                         .clip(RoundedCornerShape(14.dp))
                         .clickable { onLaunch(app) }
                         .pointerInput(app.key.serialized) {
-                            androidx.compose.foundation.gestures.detectTapGestures(onLongPress = { onLongPress(app) })
+                            detectTapGestures(onLongPress = { onLongPress(app) })
                         }
                         .padding(2.dp),
                 ) {
@@ -581,7 +584,7 @@ internal fun AppTileContent(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .pointerInput(app.key.serialized) {
-                androidx.compose.foundation.gestures.detectTapGestures(
+                detectTapGestures(
                     onLongPress = { onLongPress() },
                 )
             }
@@ -659,7 +662,7 @@ private fun EcosystemMini(slot: EcosystemSlot, showMaginIcons: Boolean, onClick:
                     size = 46.dp,
                     corner = 13.dp,
                     modifier = Modifier.then(
-                        if (slot.installed) Modifier else Modifier.alphaCompat(alpha),
+                        if (slot.installed) Modifier else Modifier.alpha(alpha),
                     ),
                 )
             } else if (slot.app != null) {
@@ -670,7 +673,7 @@ private fun EcosystemMini(slot: EcosystemSlot, showMaginIcons: Boolean, onClick:
                     label = slot.entry.displayName,
                     size = 46.dp,
                     corner = 13.dp,
-                    modifier = Modifier.alphaCompat(alpha),
+                    modifier = Modifier.alpha(alpha),
                 )
             }
             if (slot.installed) {
@@ -696,9 +699,6 @@ private fun EcosystemMini(slot: EcosystemSlot, showMaginIcons: Boolean, onClick:
         )
     }
 }
-
-private fun Modifier.alphaCompat(value: Float): Modifier =
-    this.then(androidx.compose.ui.draw.alpha(value))
 
 @Composable
 private fun SearchPill(onOpenSearch: () -> Unit) {
@@ -777,7 +777,7 @@ private fun Dock(
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { onLaunch(app) }
                     .pointerInput(app.key.serialized) {
-                        androidx.compose.foundation.gestures.detectTapGestures(
+                        detectTapGestures(
                             onLongPress = { onLongPress(app) },
                         )
                     }
@@ -835,4 +835,4 @@ private fun ToastCard(text: String, onDismiss: () -> Unit) {
 // Small helper so the file reads cleanly: `by viewModel.x.collectAsState()`.
 @Composable
 private fun <T> kotlinx.coroutines.flow.StateFlow<T>.collectAsStateSafe() =
-    androidx.lifecycle.compose.collectAsStateWithLifecycle(this)
+    collectAsStateWithLifecycle()

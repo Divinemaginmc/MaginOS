@@ -3,6 +3,7 @@ package io.github.divinemaginmc.maginos.drawer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import io.github.divinemaginmc.maginos.search.SearchSections
+import io.github.divinemaginmc.maginos.search.sections
+import io.github.divinemaginmc.maginos.data.repo.LauncherState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -53,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.divinemaginmc.maginos.R
 import io.github.divinemaginmc.maginos.data.model.AppInfo
-import io.github.divinemaginmc.maginos.data.repo.LauncherState
 import io.github.divinemaginmc.maginos.designsystem.AppIcon
 import io.github.divinemaginmc.maginos.designsystem.GenesisAurora
 import io.github.divinemaginmc.maginos.designsystem.GenesisPalette
@@ -100,7 +103,7 @@ fun AppDrawer(
     }
 
     val results = remember(query, state.apps) {
-        if (query.isBlank()) null else SearchEngine.sections(
+        if (query.isBlank()) null else sections(
             apps = state.apps,
             query = query,
             maginPackages = state.ecosystem.mapNotNull { slot ->
@@ -172,14 +175,15 @@ fun AppDrawer(
 
             Spacer(Modifier.height(10.dp))
 
+            val activeResults = results
             DrawerSearchField(
                 query = query,
                 onQueryChange = {
                     onQueryChange(it)
                 },
                 onClear = { onQueryChange("") },
-                        onSubmit = {
-                    val first = results?.let { sections -> (sections.magin + sections.apps).firstOrNull() }
+                onSubmit = {
+                    val first = activeResults?.let { s -> (s.magin + s.apps).firstOrNull() }
                     if (first != null) {
                         keyboard?.hide()
                         onLaunch(first)
@@ -189,9 +193,9 @@ fun AppDrawer(
 
             Spacer(Modifier.height(10.dp))
 
-            if (results != null) {
+            if (activeResults != null) {
                 SearchResults(
-                    sections = results,
+                    sections = activeResults,
                     maginIconByPackage = maginIconByPackage,
                     maginIcons = maginIcons,
                     onLaunch = onLaunch,
@@ -454,7 +458,7 @@ private fun AppRow(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .pointerInput(app.key.serialized) {
-                androidx.compose.foundation.gestures.detectTapGestures(onLongPress = { onLongPress() })
+                detectTapGestures(onLongPress = { onLongPress() })
             }
             .padding(vertical = 7.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
