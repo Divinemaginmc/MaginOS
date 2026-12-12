@@ -1,75 +1,33 @@
 lint_exit=1
-assemble_exit=0
+
+### ALL ERRORS
 ```
-62:> Task :app:lintDebug FAILED
-63:Lint found 9 errors, 15 warnings. First failure:
-65:/home/runner/work/MaginOS/MaginOS/app/src/main/res/values/themes.xml:12: Error: android:windowLightNavigationBar requires API level 27 (current min is 26) [NewApi]
-100:* What went wrong:
-101:Execution failed for task ':app:lintDebug'.
-102:> Lint found errors in the project; aborting build.
-115:  Lint found 9 errors, 15 warnings. First failure:
-117:  /home/runner/work/MaginOS/MaginOS/app/src/main/res/values/themes.xml:12: Error: android:windowLightNavigationBar requires API level 27 (current min is 26) [NewApi]
+app/src/main/res/values/themes.xml:12: Error: android:windowLightNavigationBar requires API level 27 (current min is 26) [NewApi]
+app/src/main/res/xml/backup_rules.xml:7: Error: cache/ is not in an included path [FullBackupContent]
+app/src/main/res/xml/backup_rules.xml:8: Error: . is not in an included path [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:9: Error: Unexpected domain cache, expected one of file, database, sharedpref, external, root, device_file, device_database, device_sharedpref, device_root [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:9: Error: . is not in an included path [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:10: Error: . is not in an included path [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:14: Error: Unexpected domain cache, expected one of file, database, sharedpref, external, root, device_file, device_database, device_sharedpref, device_root [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:14: Error: . is not in an included path [FullBackupContent]
+app/src/main/res/xml/data_extraction_rules.xml:15: Error: . is not in an included path [FullBackupContent]
 ```
 
-### lint text report (if produced)
-app/build/reports/lint-results-debug.txt
-/home/runner/work/MaginOS/MaginOS/app/build.gradle.kts:83: Warning: Unknown issue id "IconDuplicate". Did you mean 'IconDuplicates' (Duplicated icons under different names) ? [UnknownIssueId]
-            "IconDuplicate"
-             ~~~~~~~~~~~~~
-/home/runner/work/MaginOS/MaginOS/app/build.gradle.kts:83: Warning: Unknown issue id "IconDuplicate". Did you mean 'IconDuplicates' (Duplicated icons under different names) ? [UnknownIssueId]
-            "IconDuplicate"
-             ~~~~~~~~~~~~~
-
-   Explanation for issues of type "UnknownIssueId":
-   Lint will report this issue if it is configured with an issue id it does
-   not recognize in for example Gradle files or lint.xml configuration files.
-
-/home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/launcher/HomeRoleController.kt:23: Warning: Field requires API level 29 (current min is 26): android.app.role.RoleManager#ROLE_HOME [InlinedApi]
-    const val HOME_ROLE = RoleManager.ROLE_HOME
-                          ~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "InlinedApi":
-   This check scans through all the Android API field references in the
-   application and flags certain constants, such as static final integers and
-   Strings, which were introduced in later versions. These will actually be
-   copied into the class files rather than being referenced, which means that
-   the value is available even when running on older devices. In some cases
-   that's fine, and in other cases it can result in a runtime crash or
-   incorrect behavior. It depends on the context, so consider the code
-   carefully and decide whether it's safe and can be suppressed or whether the
-   code needs to be guarded.
-
-   If you really want to use this API and don't need to support older devices
-   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
-   files.
-
-   If your code is deliberately accessing newer APIs, and you have ensured
-   (e.g. with conditional execution) that this code will only ever be called
-   on a supported platform, then you can annotate your class or method with
-   the @TargetApi annotation specifying the local minimum SDK to apply, such
-   as @TargetApi(11), such that this check considers 11 rather than your
-   manifest file's minimum SDK as the required API level.
-
-/home/runner/work/MaginOS/MaginOS/app/src/main/res/values/themes.xml:12: Error: android:windowLightNavigationBar requires API level 27 (current min is 26) [NewApi]
-        <item name="android:windowLightNavigationBar">false</item>
-              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "NewApi":
-   This check scans through all the Android API calls in the application and
-   warns about any calls that are not available on all versions targeted by
-   this application (according to its minimum SDK attribute in the manifest).
-
-   If you really want to use this API and don't need to support older devices
-   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
-   files.
-
-   If your code is deliberately accessing newer APIs, and you have ensured
-   (e.g. with conditional execution) that this code will only ever be called
-   on a supported platform, then you can annotate your class or method with
-   the @TargetApi annotation specifying the local minimum SDK to apply, such
-   as @TargetApi(11), such that this check considers 11 rather than your
-   manifest file's minimum SDK as the required API level.
-
-   If you are deliberately setting android: attributes in style definitions,
-   make sure you place this in a values-vNN folder in order to avoid running
-   into runtime conflicts on certain devices where manufacturers have added
+### ALL WARNINGS
+```
+app/build.gradle.kts:83: Warning: Unknown issue id "IconDuplicate". Did you mean 'IconDuplicates' (Duplicated icons under different names) ? [UnknownIssueId]
+app/build.gradle.kts:83: Warning: Unknown issue id "IconDuplicate". Did you mean 'IconDuplicates' (Duplicated icons under different names) ? [UnknownIssueId]
+app/src/main/java/io/github/divinemaginmc/maginos/launcher/HomeRoleController.kt:23: Warning: Field requires API level 29 (current min is 26): android.app.role.RoleManager#ROLE_HOME [InlinedApi]
+app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+app/src/main/res/values/colors.xml:5: Warning: The resource R.color.genesis_surface appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:6: Warning: The resource R.color.genesis_surface_raised appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:7: Warning: The resource R.color.genesis_text appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:8: Warning: The resource R.color.genesis_text_secondary appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:9: Warning: The resource R.color.genesis_aurora_blue appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:10: Warning: The resource R.color.genesis_crystal_mint appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:11: Warning: The resource R.color.genesis_atmospheric_violet appears to be unused [UnusedResources]
+app/src/main/res/values/colors.xml:12: Warning: The resource R.color.genesis_ink appears to be unused [UnusedResources]
+app/src/main/res/font/jetbrains_mono.xml:2: Warning: The resource R.font.jetbrains_mono appears to be unused [UnusedResources]
+app/src/main/res/font/manrope.xml:2: Warning: The resource R.font.manrope appears to be unused [UnusedResources]
+app/src/main/res/values/themes.xml:32: Warning: The resource R.style.Theme_MaginOS_Splash appears to be unused [UnusedResources]
+```
