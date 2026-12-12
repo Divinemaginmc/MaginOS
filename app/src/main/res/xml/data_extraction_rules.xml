@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12+ backup / device transfer rules.
-  Only personalization preferences travel; application index is rebuilt locally.
+  Android 12+ backup / device-transfer rules.
+
+  Personalization (dock, favorites, columns, toggles) moves with the user.
+  The app index is rebuilt from LauncherApps and the "recently opened from Home"
+  database stays on the original device — it is not user-authored content.
 -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/" />
-        <exclude domain="cache" path="." />
         <exclude domain="database" path="." />
+        <exclude domain="file" path="cache/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="datastore/" />
-        <exclude domain="cache" path="." />
         <exclude domain="database" path="." />
+        <exclude domain="file" path="cache/" />
     </device-transfer>
 </data-extraction-rules>

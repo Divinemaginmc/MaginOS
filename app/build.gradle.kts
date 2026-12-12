@@ -80,7 +80,7 @@ android {
             "OldTargetApi",
             "IconLauncherShape",
             "IconMissingDensityFolder",
-            "IconDuplicate"
+            "IconDuplicates"
         )
     }
 }

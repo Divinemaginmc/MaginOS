@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 11 and below: include only user preferences. No app index or transient data.
+  Android 11 and below (android:fullBackupContent).
+
+  Only the DataStore preferences that describe Home's personalization travel in
+  a backup. The application index is rebuilt locally by LauncherApps, recents
+  are deliberately not restored, and no cache is ever included.
 -->
 <full-backup-content>
     <include domain="file" path="datastore/" />
-    <exclude domain="file" path="cache/" />
     <exclude domain="database" path="." />
+    <exclude domain="file" path="cache/" />
 </full-backup-content>
