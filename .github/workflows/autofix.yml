@@ -14,46 +14,26 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Release build + inventory accounting
+      - name: Release build, full trace
         run: |
           set +e
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:assembleRelease --console=plain > /tmp/r.log 2>&1; R=$?
-          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          ./gradlew :app:assembleRelease --console=plain --stacktrace > /tmp/r.log 2>&1; R=$?
           {
-            echo "build_exit=$R"
+            echo "release_exit=$R"
             echo
-            echo "## APK sizes"
             echo '```'
-            find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \; | awk '{print $5, $9}'
-            echo '```'
-            echo
-            echo "## release warnings (R8/dex)"
-            echo '```'
-            grep -iE "warning|error|cannot|missing" /tmp/r.log | grep -v "^w: " | head -30
+            grep -nE "^e: |^w: .*(error|Error)|error:|Error:|FAILED|What went wrong|Caused by|ksp|KSP" /tmp/r.log | head -60
             echo '```'
             echo
-            echo "## what is in classes.dex (top packages)"
+            echo "## context windows"
             echo '```'
-            unzip -l "$APK" | grep -E "classes[0-9]*\.dex" | awk '{print $1, $4}'
-            echo '```'
-            echo
-            echo "## dex sizes as % of APK"
-            echo '```'
-            unzip -l "$APK" | grep -E "\.dex$" | awk '{s+=$1} END {printf "total dex: %.1f MB\n", s/1048576}'
-            ls -l "$APK" | awk '{printf "apk: %.1f MB\n", $5/1048576}'
-            echo '```'
-            echo
-            echo "## manifest: every activity"
-            echo '```'
-            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -B0 -A2 "E: activity" | grep -E "E: activity|android:name" | grep -v "0x01010003" | head -40
-            "$BT/aapt2" dump badging "$APK" | grep -E "^application:" | head -2
+            grep -n -B6 -A12 "e: Error occurred in KSP" /tmp/r.log | head -80
             echo '```'
           } > ci-feedback.md
           git config user.name "maginos-ci"
           git config user.email "ci@users.noreply.github.com"
           git add ci-feedback.md
-          git commit -m "ci: release build + size accounting [skip ci]" || true
+          git commit -m "ci: release failure detail [skip ci]" || true
           git push || true
           exit 0
