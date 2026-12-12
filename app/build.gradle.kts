@@ -54,6 +54,12 @@ android {
         buildConfig = true
     }
 
+    composeOptions {
+        // Must match Kotlin 1.9.24. Without this, AGP's default (1.3.2) is used and
+        // the Compose compiler refuses to run against Kotlin 1.9.x.
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+
     packaging {
         resources.excludes += setOf(
             "/META-INF/{AL2.0,LGPL2.1}",
