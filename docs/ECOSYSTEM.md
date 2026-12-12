@@ -122,8 +122,9 @@ Magin OS **does**:
 - call `LauncherApps` (the launcher-role API) and `RoleManager` (the Home role);
 - open Android's own app-info / Home settings screens for privileged actions;
 - store launch history locally (Room) solely to offer a truthful "recently
-  opened from Home" row; that table is excluded from backup;
-- store personalization in DataStore, which *is* included in system backup.
+  opened from Home" row; that table is device-local by design;
+- store personalization in DataStore, which Phase One does not auto-back up —
+  layout transfer is an explicit local export (see ROADMAP).
 
 ---
 

@@ -20,7 +20,14 @@ import androidx.activity.result.ActivityResultLauncher
  */
 object HomeRoleController {
 
-    const val HOME_ROLE = RoleManager.ROLE_HOME
+    /**
+     * `RoleManager.ROLE_HOME` is a compile-time String constant. Exposing it as a
+     * getter (rather than a const field) keeps class loading off API 26 devices,
+     * and every caller also checks [isRoleManagerAvailable] first.
+     */
+    @get:Suppress("InlinedApi")
+    val HOME_ROLE: String
+        get() = RoleManager.ROLE_HOME
 
     fun isRoleManagerAvailable(context: Context): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&

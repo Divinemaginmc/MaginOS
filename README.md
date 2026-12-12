@@ -56,8 +56,10 @@ screenshot.*
 - **No** silent installs, **no** reading other apps' private data.
 - **No** secrets, API keys, signing material or generated APKs in the repository.
 - Search and app indexing stay on the device. Nothing is uploaded.
-- Launch history is local-only (Room), bounded, pruned after 60 days, and excluded
-  from system backup. Personalization preferences *are* included in backup.
+- Launch history is local-only (Room), bounded and pruned after 60 days.
+- Phase One backs up **nothing** automatically: launcher state is derived from
+  what is installed on the device, so restoring it elsewhere could show apps
+  that are not there. Local export is the intended transfer path (ROADMAP).
 
 ---
 

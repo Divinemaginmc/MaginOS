@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.Flow
  *
  * This is the ONLY behavioral data the launcher records, and it is recorded
  * locally so the drawer can offer a truthful "Recent" row. It is never uploaded,
- * never shared, and is excluded from system backup (see data_extraction_rules).
+ * never shared, and is outside backup entirely: the app declares
+ * allowBackup="false" and an empty extraction-rules document.
  */
 @Entity(tableName = "recent_launches")
 data class RecentLaunch(
