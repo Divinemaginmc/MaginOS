@@ -1,0 +1,36 @@
+name: autofix
+permissions:
+  contents: write
+  pull-requests: write
+on: push
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/e46aa8de-maginos
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and record diagnostics on the branch
+        run: |
+          set +e
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --continue --console=plain > /tmp/a.log 2>&1; A=$?
+          ./gradlew :app:assembleDebug --console=plain >> /tmp/a.log 2>&1; B=$?
+          {
+            echo "test_exit=$A"
+            echo "assemble_exit=$B"
+            echo '```'
+            grep -nE "^e: |^w: .*error|What went wrong|Execution failed for task|> Task .* FAILED|^Caused by:|error: " /tmp/a.log | head -120
+            echo '```'
+          } > ci-feedback.md
+          git config user.name "maginos-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add ci-feedback.md
+          git commit -m "ci: automated build feedback [skip ci]" || true
+          git push || true
+          exit 0
