@@ -38,6 +38,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class AppRepository(private val context: Context, private val scope: CoroutineScope) {
 
+    /**
+     * Density used to decode launcher icons. Requesting the display density keeps
+     * the returned Drawable at the size we actually draw at, so the platform and
+     * our own decoding never allocate oversampled bitmaps on low-RAM devices.
+     */
+    private val density: Int
+        get() = context.resources.displayMetrics.densityDpi
+
     private val launcherApps: LauncherApps? =
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
 
@@ -61,7 +69,7 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
         val profiles = runCatching { um.userProfiles }.getOrElse { listOf(self) }
         // Include the current profile and (API 26+) any profiles where the launcher
         // role is available. We never try to cross a profile boundary the OS refuses.
-        return (profiles + self).distinctBy { profileId(it) }
+        return (profiles + self).distinctBy { userSerial(it) }
     }
 
     fun start() {
@@ -109,7 +117,9 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                         label = label.ifBlank { info.applicationInfo.packageName },
                         userSerial = serial,
                         icon = runCatching {
-                            launcher.getApplicationIcon(info.componentName, user)
+                            // getBadgedIcon applies the work-profile/company badge the
+                            // platform wants shown; it is public launcher API.
+                            info.getBadgedIcon(density)
                         }.getOrNull(),
                         isWorkProfile = isWork,
                         key = AppKey(info.applicationInfo.packageName, info.componentName.className, serial),
@@ -244,33 +254,24 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
     /**
      * Stable profile identity.
      *
-     * `UserHandle.getIdentifier()` is public API and is the profile's user id
-     * (0 for the owner, 10+ for work profiles). We deliberately avoid
-     * `UserManager.getSerialNumberForUser`, which is not part of the public SDK.
+     * `UserManager.getSerialNumberForUser(UserHandle)` is documented public API
+     * (the in-memory `UserHandle.getIdentifier()` is a hidden system API and is
+     * deliberately not used). The serial is opaque: 0 is the owner on AOSP, but
+     * we never assume a particular numbering.
      */
-    /**
-     * Secondary-profile flag.
-     *
-     * The only public managed-profile query (`UserManager.isManagedProfile()`)
-     * answers for the *calling* process, not for an arbitrary profile, and the
-     * per-user overload is a hidden/system API. We therefore use the honest
-     * public signal: an app belongs to a secondary profile when its user id
-     * differs from ours. That is exactly the distinction a launcher needs for
-     * ordering and badges, and it never crosses a profile boundary the OS
-     * would refuse anyway.
-     */
-    private fun isSecondaryProfile(user: AndroidUserHandle): Boolean =
-        profileId(user) != profileId(android.os.Process.myUserHandle())
-
-    private fun profileId(user: AndroidUserHandle): Int =
-        runCatching { user.identifier }.getOrDefault(AppInfo.NO_USER)
-
     private fun userSerial(user: AndroidUserHandle): Long =
-        runCatching { profileId(user).toLong() }.getOrDefault(AppInfo.NO_USER.toLong())
+        runCatching { userManager?.getSerialNumberForUser(user) }
+            .getOrNull()
+            ?.takeIf { it >= 0 }
+            ?: AppInfo.NO_USER.toLong()
 
     private fun userHandleForSerial(serial: Long): AndroidUserHandle =
-        launchableUserHandles().firstOrNull { runCatching { profileId(it).toLong() }.getOrDefault(-2L) == serial }
+        launchableUserHandles().firstOrNull { userSerial(it) == serial }
             ?: android.os.Process.myUserHandle()
+
+    /** Distinguishes the current profile from any other permitted profile. */
+    private fun isSecondaryProfile(user: AndroidUserHandle): Boolean =
+        userSerial(user) != userSerial(android.os.Process.myUserHandle())
 
     companion object {
         private const val TAG = "MaginOs/Apps"
