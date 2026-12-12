@@ -14,33 +14,55 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Lint only, dump every error
+      - name: Build and inspect the APK
         run: |
           set +e
           chmod +x gradlew
-          ./gradlew :app:lintDebug --console=plain > /tmp/l.log 2>&1
+          ./gradlew :app:assembleDebug --console=plain > /tmp/b.log 2>&1; B=$?
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
-            echo "lint_exit=$?"
+            echo "assemble_exit=$B"
             echo
-            echo '### ALL ERRORS'
+            echo "## APK"
             echo '```'
-            if [ -f app/build/reports/lint-results-debug.txt ]; then
-              grep -E "^/home.*: Error:" app/build/reports/lint-results-debug.txt | sed 's#/home/runner/work/MaginOS/MaginOS/##'
-            else
-              grep -nE "Error:" /tmp/l.log | head -40
-            fi
+            ls -lh "$APK" | awk '{print $5, $9}'
             echo '```'
             echo
-            echo '### ALL WARNINGS'
+            echo "## aapt2 badging"
             echo '```'
-            if [ -f app/build/reports/lint-results-debug.txt ]; then
-              grep -E "^/home.*: Warning:" app/build/reports/lint-results-debug.txt | sed 's#/home/runner/work/MaginOS/MaginOS/##' | head -40
-            fi
+            "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^application:|^launchable-activity:|^sdkVersion|^targetSdkVersion|^uses-permission|^native-code|^feature" | head -20
+            echo '```'
+            echo
+            echo "## manifest: activities + intent filters"
+            echo '```'
+            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -E "E: activity|A: android:name|category|action|E: intent-filter|E: queries|E: uses-permission" | sed -E 's/^[[:space:]]+//' | head -70
+            echo '```'
+            echo
+            echo "## signature"
+            echo '```'
+            "$BT/apksigner" verify --print-certs "$APK" | head -6
+            echo '```'
+            echo
+            echo "## permissions declared"
+            echo '```'
+            unzip -p "$APK" AndroidManifest.xml > /tmp/m.bin
+            "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -A1 "E: uses-permission" | grep 'android:name' | sed -E 's/.*="([^"]+)".*/\1/' | sort -u
+            echo '```'
+            echo
+            echo "## DEX classes (top-level packages)"
+            echo '```'
+            unzip -l "$APK" | grep -E "classes.*dex" | awk '{print $4, $1}'
+            echo '```'
+            echo
+            echo "## asset inventory"
+            echo '```'
+            unzip -l "$APK" | grep -E "res/drawable|res/font|assets/" | awk '{print $4}' | head -40
             echo '```'
           } > ci-feedback.md
           git config user.name "maginos-ci"
           git config user.email "ci@users.noreply.github.com"
           git add ci-feedback.md
-          git commit -m "ci: automated build feedback [skip ci]" || true
+          git commit -m "ci: APK inspection report [skip ci]" || true
           git push || true
           exit 0
