@@ -137,10 +137,15 @@ android {
     }
 
     /*
-     * Instrumented tests (including macrobenchmarks) target the optimized `perf`
-     * variant. Measuring a debug build is not a performance measurement.
+     * Instrumentation still targets `debug`.
+     *
+     * Macrobenchmarks deliberately do NOT rely on this: they install the `perf`
+     * APK themselves and pass its package name to measureRepeated, because
+     * measuring a debuggable build would be meaningless. Pointing testBuildType at
+     * `perf` made Gradle R8-minify the androidTest APK (minifyPerfAndroidTestWithR8
+     * failed), and test infrastructure must stay unminified.
      */
-    testBuildType = "perf"
+    testBuildType = "debug"
 
     composeOptions {
         // Must match Kotlin 1.9.24. Without this, AGP's default (1.3.2) is used and
