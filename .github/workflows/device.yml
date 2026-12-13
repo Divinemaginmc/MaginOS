@@ -77,7 +77,10 @@ jobs:
 
       - name: Report
         if: always()
+        shell: bash
         run: |
+          # grep exits 1 when nothing matches, which would fail the report itself.
+          set +e
           {
             echo "### connectedDebugAndroidTest exit: $(cat /tmp/exit.txt 2>/dev/null)"
             echo
@@ -99,6 +102,7 @@ jobs:
             grep -A40 "FATAL EXCEPTION" /tmp/perfcat.txt 2>/dev/null | head -60
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
 
       - name: Fail if Home did not run
         run: |
