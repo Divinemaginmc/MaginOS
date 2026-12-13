@@ -130,13 +130,10 @@ android {
         buildConfig = true
     }
 
-    // Ship the generated Baseline Profile in every optimized build. ART then AOT-
-    // compiles the startup + scroll hot paths at install time instead of waiting
-    // for JIT warm-up on the user's first interactions.
-    baselineProfile {
-        saveInApk = true
-    }
-
+    /*
+     * Instrumented tests (including macrobenchmarks) target the optimized `perf`
+     * variant. Measuring a debug build is not a performance measurement.
+     */
     testBuildType = "perf"
 
     composeOptions {
