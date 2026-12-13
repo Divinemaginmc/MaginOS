@@ -5,31 +5,24 @@ on: push
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with: { ref: arena/e46aa8de-maginos, fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: KVM
+      - name: compile androidTest for perf (no emulator needed)
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - name: run
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set +e
-            ./gradlew :app:connectedPerfAndroidTest --console=plain > /tmp/t.log 2>&1
-            echo "exit=$?" > /tmp/r.txt
-            grep -nE "> Task|FAILED|error:|e: |Starting|Finished|Instrumentation|Exception" /tmp/t.log | tail -40 >> /tmp/r.txt
-            git config user.name ci; git config user.email ci@users.noreply.github.com
-            cp /tmp/r.txt devdiag.txt; git add devdiag.txt
-            git commit -m "ci: dev diag [skip ci]" || true; git push || true
-            exit 0
+          set +e
+          chmod +x gradlew
+          ./gradlew :app:assemblePerfAndroidTest --console=plain > /tmp/c.log 2>&1
+          {
+            echo "assemblePerfAndroidTest exit=$?"
+            echo '```'
+            grep -nE "^e: |error:|FAILED|What went wrong|Execution failed|Cannot|Unresolved" /tmp/c.log | head -40
+            echo '```'
+          } > diag.md
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add diag.md; git commit -m "ci: androidTest compile diag [skip ci]" || true; git push || true
+          exit 0
