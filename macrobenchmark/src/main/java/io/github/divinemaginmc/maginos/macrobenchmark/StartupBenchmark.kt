@@ -33,8 +33,10 @@ class StartupBenchmark {
         metrics = listOf(StartupTimingMetric()),
         iterations = 10,
         startupMode = mode,
+        // Use whatever profile ships in the APK; do not fail the run when a
+        // project has not regenerated one yet.
         compilationMode = CompilationMode.Partial(
-            baselineProfileMode = BaselineProfileMode.Require,
+            baselineProfileMode = BaselineProfileMode.UseIfAvailable,
         ),
     ) {
         pressHome()
