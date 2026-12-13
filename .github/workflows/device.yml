@@ -41,7 +41,34 @@ jobs:
             set +e
             adb logcat -c || true
             ./gradlew :app:connectedDebugAndroidTest --console=plain > /tmp/test.log 2>&1
-            echo "$?" > /tmp/exit.txt
+            TEST_EXIT=$?
+            echo "$TEST_EXIT" > /tmp/exit.txt
+
+            # Install and start the OPTIMIZED build as well. A launcher that only
+            # works as a debug build is not a working launcher; R8 can break
+            # reflection-heavy code (Room, DataStore) in ways debug never reveals.
+            ./gradlew :app:assemblePerf --console=plain > /tmp/perf.log 2>&1
+            PERF_APK=$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | sort | tail -1)
+            if [ -n "$PERF_APK" ]; then
+              adb uninstall io.github.divinemaginmc.maginos >/dev/null 2>&1
+              if adb install -r "$PERF_APK" > /tmp/install.log 2>&1; then
+                adb logcat -c
+                adb shell am start -W -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity \
+                  > /tmp/perfstart.txt 2>&1
+                sleep 6
+                if adb shell pidof io.github.divinemaginmc.maginos > /dev/null 2>&1; then
+                  echo "PERF_APK_OK" > /tmp/perf.txt
+                else
+                  echo "PERF_APK_PROCESS_DEAD" > /tmp/perf.txt
+                fi
+                adb logcat -d -v brief > /tmp/perfcat.txt || true
+              else
+                echo "PERF_APK_INSTALL_FAILED" > /tmp/perf.txt
+                cp /tmp/install.log /tmp/perfcat.txt 2>/dev/null
+              fi
+            else
+              echo "PERF_APK_MISSING" > /tmp/perf.txt
+            fi
             adb logcat -d -v brief > /tmp/logcat.txt || true
             adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity || true
             sleep 5
@@ -62,9 +89,20 @@ jobs:
             echo '```'
             grep -A40 "FATAL EXCEPTION" /tmp/logcat.txt 2>/dev/null | head -80
             echo '```'
+            echo
+            echo "#### Optimized (perf) build on device"
+            echo '```'
+            echo "status: $(cat /tmp/perf.txt 2>/dev/null)"
+            grep -E "Status:|LaunchState|TotalTime|WaitTime" /tmp/perfstart.txt 2>/dev/null
+            echo '```'
+            echo '```'
+            grep -A40 "FATAL EXCEPTION" /tmp/perfcat.txt 2>/dev/null | head -60
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail if Home did not run
         run: |
           test "$(cat /tmp/exit.txt 2>/dev/null)" = "0" || {
             echo "::error::Instrumentation failed — Home did not reach RESUMED"; exit 1; }
+          test "$(cat /tmp/perf.txt 2>/dev/null)" = "PERF_APK_OK" || {
+            echo "::error::Optimized perf build did not stay alive on device ($(cat /tmp/perf.txt 2>/dev/null))"; exit 1; }
