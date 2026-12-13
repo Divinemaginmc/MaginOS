@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -75,7 +74,13 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch(Dispatchers.IO) { refreshInternal() }
-        scope.launch { observeChanges().collect { refreshNow() } }
+        // A thrown exception in a top-level coroutine reaches the thread's uncaught
+        // handler and kills the process. A launcher must never die because a
+        // platform listener misbehaved, so observation is explicitly contained.
+        scope.launch {
+            runCatching { observeChanges().collect { refreshNow() } }
+                .onFailure { Log.w(TAG, "Launcher event listener stopped", it) }
+        }
     }
 
     fun refreshNow() {
@@ -230,6 +235,12 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
      */
     private fun observeChanges(): Flow<Unit> {
         val launcher = launcherApps ?: return kotlinx.coroutines.flow.emptyFlow()
+        // LauncherApps.registerCallback() builds a Handler internally when no
+        // handler is supplied, so calling it off a Looper thread throws
+        // "Can't create handler inside thread that has not called Looper.prepare()".
+        // Passing a Handler bound to the main Looper makes registration legal from
+        // any dispatcher, and keeps delivery on the main thread where it is cheap.
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         return callbackFlow {
             val callback = object : LauncherApps.Callback() {
                 override fun onPackageRemoved(packageName: String, user: AndroidUserHandle) { trySend(Unit) }
@@ -246,9 +257,9 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                     replacing: Boolean,
                 ) { trySend(Unit) }
             }
-            launcher.registerCallback(callback)
-            awaitClose { launcher.unregisterCallback(callback) }
-        }.flowOn(Dispatchers.Default)
+            launcher.registerCallback(callback, mainHandler)
+            awaitClose { runCatching { launcher.unregisterCallback(callback) } }
+        }
     }
 
     /**

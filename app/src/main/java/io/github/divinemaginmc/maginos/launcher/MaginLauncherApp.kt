@@ -1,7 +1,9 @@
 package io.github.divinemaginmc.maginos.launcher
 
 import android.app.Application
+import android.util.Log
 import io.github.divinemaginmc.maginos.data.repo.LauncherRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +21,20 @@ class MaginLauncherApp : Application() {
     lateinit var repository: LauncherRepository
         private set
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * A launcher must never be taken down by its own background work.
+     *
+     * Without a handler, an exception escaping a root coroutine propagates to the
+     * thread's uncaught-exception handler and terminates the process — which is
+     * exactly how one bad platform call can turn "open the launcher" into "the
+     * launcher crashed". `SupervisorJob` isolates siblings; this handler makes the
+     * failure survivable and visible in logcat instead of fatal.
+     */
+    private val crashGuard = CoroutineExceptionHandler { _, throwable ->
+        Log.e("MaginOs/App", "Background task failed; launcher continues", throwable)
+    }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + crashGuard)
 
     override fun onCreate() {
         super.onCreate()
