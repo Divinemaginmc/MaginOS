@@ -40,54 +40,34 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            publish() {
+              git config user.name "maginos-ci"
+              git config user.email "ci@users.noreply.github.com"
+              cp /tmp/perfstatus.txt ci-perf-status.txt 2>/dev/null
+              git add -f ci-perf-status.txt 2>/dev/null
+              git commit -m "ci: perf status [skip ci]" 2>/dev/null
+              git push origin HEAD:arena/e46aa8de-maginos 2>/dev/null || true
+            }
+            exec > >(tee /tmp/perfstatus.txt) 2>&1
             set +e
-            adb logcat -c || true
+            adb wait-for-device
             ./gradlew :app:connectedDebugAndroidTest --console=plain > /tmp/test.log 2>&1
-            TEST_EXIT=$?
-            echo "$TEST_EXIT" > /tmp/exit.txt
+            echo "instrumentation_exit=$?"
+            tail -12 /tmp/test.log
 
-            # Install and start the OPTIMIZED build as well. A launcher that only
-            # works as a debug build is not a working launcher; R8 can break
-            # reflection-heavy code (Room, DataStore) in ways debug never reveals.
             ./gradlew :app:assemblePerf --console=plain > /tmp/perf.log 2>&1
-            PERF_APK=$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | sort | tail -1)
-            if [ -n "$PERF_APK" ]; then
-              adb uninstall io.github.divinemaginmc.maginos >/dev/null 2>&1
-              if adb install -r "$PERF_APK" > /tmp/install.log 2>&1; then
-                adb logcat -c
-                adb shell am start -W -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity \
-                  > /tmp/perfstart.txt 2>&1
-                sleep 6
-                if adb shell pidof io.github.divinemaginmc.maginos > /dev/null 2>&1; then
-                  echo "PERF_APK_OK" > /tmp/perf.txt
-                else
-                  echo "PERF_APK_PROCESS_DEAD" > /tmp/perf.txt
-                fi
-                adb logcat -d -v brief > /tmp/perfcat.txt || true
-              else
-                echo "PERF_APK_INSTALL_FAILED" > /tmp/perf.txt
-                cp /tmp/install.log /tmp/perfcat.txt 2>/dev/null
-              fi
-            else
-              echo "PERF_APK_MISSING" > /tmp/perf.txt
-            fi
-            # Keep a copy inside the workspace so the next step can publish it.
-            cp /tmp/perf.txt perf-status.txt 2>/dev/null || true
-            cp /tmp/start.txt perf-status.txt 2>/dev/null || true
-            { cat /tmp/perf.txt 2>/dev/null; echo '---start---'; cat /tmp/perfstart.txt 2>/dev/null; echo '---install---'; cat /tmp/install.log 2>/dev/null; echo '---crash---'; grep -A25 "FATAL EXCEPTION" /tmp/perfcat.txt 2>/dev/null; echo '---log---'; tail -20 /tmp/perf.log 2>/dev/null; } > perf-status.txt
-
-            # TEMP: publish from inside the runner so the result is readable
-            # without workflow-log access.
-            git config user.name "maginos-ci"
-            git config user.email "ci@users.noreply.github.com"
-            cp perf-status.txt ci-perf-status.txt
-            git add -f ci-perf-status.txt
-            git commit -m "ci: perf device status [skip ci]" || true
-            git push || true
-            adb logcat -d -v brief > /tmp/logcat.txt || true
-            adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity || true
-            sleep 5
-            adb shell pidof io.github.divinemaginmc.maginos || echo "PROCESS NOT RUNNING" > /tmp/pid.txt
+            echo "perf_build_exit=$?"
+            APK=$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | sort | tail -1)
+            echo "perf_apk=$APK"
+            adb uninstall io.github.divinemaginmc.maginos 2>&1 | tail -1
+            adb install -r "$APK" 2>&1 | tail -2
+            echo "install_exit=$?"
+            adb logcat -c
+            adb shell am start -W -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity 2>&1
+            sleep 6
+            echo "pid_after_start=$(adb shell pidof io.github.divinemaginmc.maginos)"
+            adb logcat -d -v brief 2>/dev/null | grep -A25 "FATAL EXCEPTION" | head -40
+            publish
             exit 0
 
       - name: Publish perf device status
