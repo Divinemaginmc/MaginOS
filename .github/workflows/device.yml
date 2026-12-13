@@ -36,7 +36,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 3072 -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set +e
             adb logcat -c || true
@@ -69,11 +69,24 @@ jobs:
             else
               echo "PERF_APK_MISSING" > /tmp/perf.txt
             fi
+            # Keep a copy inside the workspace so the next step can publish it.
+            cp /tmp/perf.txt perf-status.txt 2>/dev/null || true
+            cp /tmp/start.txt perf-status.txt 2>/dev/null || true
+            { cat /tmp/perf.txt 2>/dev/null; echo '---'; cat /tmp/perfstart.txt 2>/dev/null; } > perf-status.txt
             adb logcat -d -v brief > /tmp/logcat.txt || true
             adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity || true
             sleep 5
             adb shell pidof io.github.divinemaginmc.maginos || echo "PROCESS NOT RUNNING" > /tmp/pid.txt
             exit 0
+
+      - name: Publish perf device status
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          { echo "perf status:"; cat perf-status.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          echo "----- perf-status -----"
+          cat perf-status.txt 2>/dev/null
 
       - name: Report
         if: always()
