@@ -43,12 +43,11 @@ jobs:
             publish() {
               git config user.name "maginos-ci"
               git config user.email "ci@users.noreply.github.com"
-              cp /tmp/perfstatus.txt ci-perf-status.txt 2>/dev/null
+              cp /tmp/perfstatus.txt ci-perf-status.txt 2>/dev/null || echo "(no file)" > ci-perf-status.txt
               git add -f ci-perf-status.txt 2>/dev/null
               git commit -m "ci: perf status [skip ci]" 2>/dev/null
-              git push origin HEAD:arena/e46aa8de-maginos 2>/dev/null || true
+              git push origin HEAD:arena/e46aa8de-maginos 2>&1 | tail -2
             }
-            exec > >(tee /tmp/perfstatus.txt) 2>&1
             set +e
             adb wait-for-device
             ./gradlew :app:connectedDebugAndroidTest --console=plain > /tmp/test.log 2>&1
@@ -66,7 +65,8 @@ jobs:
             adb shell am start -W -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity 2>&1
             sleep 6
             echo "pid_after_start=$(adb shell pidof io.github.divinemaginmc.maginos)"
-            adb logcat -d -v brief 2>/dev/null | grep -A25 "FATAL EXCEPTION" | head -40
+            adb logcat -d -v brief 2>/dev/null | grep -A25 "FATAL EXCEPTION" | head -40 > /tmp/perfstatus.txt
+            echo "done" >> /tmp/perfstatus.txt
             publish
             exit 0
 
