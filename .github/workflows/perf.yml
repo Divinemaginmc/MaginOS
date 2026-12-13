@@ -70,8 +70,13 @@ jobs:
           BT_ROOT="$ANDROID_HOME/build-tools"
           BT="$(dirname "$(find "$BT_ROOT" -name aapt2 | sort -V | tail -1)")"
           APKSIGNER="$BT/apksigner"
-          APK="$(find app/build/outputs/apk/perf -name '*.apk' | sort | tail -1)"
-          [ -n "$APK" ] || { echo "::error::No perf APK produced"; exit 1; }
+          # Prefer the signed artifact; fail loudly if only an unsigned one exists.
+          APK="$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | sort | tail -1)"
+          if [ -z "$APK" ]; then
+            APK="$(find app/build/outputs/apk/perf -name '*.apk' | sort | tail -1)"
+            echo "::error::Only an unsigned perf APK was produced — it cannot be installed"
+            exit 1
+          fi
 
           echo "### perf APK" >> "$GITHUB_STEP_SUMMARY"
           ls -lh "$APK" | awk '{print "- size: " $5}' >> "$GITHUB_STEP_SUMMARY"

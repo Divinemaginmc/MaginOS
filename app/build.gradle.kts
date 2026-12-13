@@ -33,6 +33,14 @@ val hasPerfSigning = perfStoreFile != null && perfStorePassword != null &&
     perfKeyAlias != null && perfKeyPassword != null &&
     rootProject.file(perfStoreFile).exists()
 
+/**
+ * Without a dedicated identity we still produce an *installable* optimized APK by
+ * signing with the standard debug key. That is honest and useful for performance
+ * testing, but such a build is not upgradable to a differently-signed one, so CI
+ * labels it explicitly.
+ */
+val perfSigningConfigName = if (hasPerfSigning) "perfTest" else "debug"
+
 android {
     namespace = "io.github.divinemaginmc.maginos"
     compileSdk = 35
@@ -92,9 +100,7 @@ android {
                 "proguard-rules.pro",
                 "perf-rules/perf-optimization.pro",
             )
-            if (hasPerfSigning) {
-                signingConfig = signingConfigs.getByName("perfTest")
-            }
+            signingConfig = signingConfigs.getByName(perfSigningConfigName)
         }
     }
 
