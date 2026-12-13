@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
@@ -60,20 +59,6 @@ class MaginViewModel(
     /** Drawer state is screen state; the Home route decides how to present it. */
     private val _drawerOpen = MutableStateFlow(false)
     val drawerOpen: StateFlow<Boolean> = _drawerOpen.asStateFlow()
-
-    val searchSections = combine(_query, repository.state) { q, s ->
-        q to s
-    }.map { (q, s) ->
-        io.github.divinemaginmc.maginos.search.sections(
-            apps = s.apps,
-            query = q,
-            maginPackages = s.ecosystem.mapNotNull { slot -> slot.app?.let { it.packageName to slot.entry.id } }.toMap(),
-        )
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        io.github.divinemaginmc.maginos.search.SearchSections(emptyList(), emptyList()),
-    )
 
     fun refreshHomeRole() {
         _isDefaultHome.value = HomeRoleController.isDefaultHome(getApplication<Application>())

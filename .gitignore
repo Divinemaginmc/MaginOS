@@ -1,5 +1,6 @@
 # Gradle
 .gradle/
+.gradle/configuration-cache/
 build/
 **/build/
 local.properties
@@ -10,6 +11,7 @@ local.properties
 .DS_Store
 
 # Signing & credentials — never commit
+perf-signing.properties
 *.jks
 *.keystore
 keystore.properties

@@ -19,6 +19,16 @@ data class LauncherState(
     val apps: List<AppInfo>,
     val syncing: Boolean,
 ) {
+    /*
+     * Everything below is computed once per *emission*, in property initializers,
+     * and only when something that actually affects it changes.
+     *
+     * The previous version recomputed the sort, the letter index and the whole
+     * ecosystem match on every `.alphabetical` / `.letterIndex` / `.ecosystem`
+     * read. On a device with a few hundred apps that is several full sorts per
+     * frame while the drawer is open — invisible in a unit test, ruinous on a
+     * 4 GB phone.
+     */
     val byKey: Map<AppKey, AppInfo> = apps.associateBy { it.key }
 
     val dockApps: List<AppInfo> = resolve(prefs.dock)
@@ -35,22 +45,29 @@ data class LauncherState(
      * A–Z section headers use (letter labels grouped, symbols at the end), then
      * by full label. Work-profile apps are grouped after personal ones so the
      * boundary is always obvious.
+     *
+     * Decorate once, sort, undecorate: one folded string per app instead of a
+     * fresh lowercased string per comparison.
      */
-    val alphabetical: List<AppInfo> = apps.sortedWith(
-        compareBy<AppInfo> { it.isWorkProfile }
-            .thenBy { initialKey(it.label) }
-            .thenBy { it.label.lowercase() },
-    )
+    private val sorted: List<Pair<AppInfo, Char>> = apps
+        .map { it to initialKey(it.label) }
+        .sortedWith(
+            compareBy(
+                { it.first.isWorkProfile },
+                { it.second },
+                { it.first.label.lowercase() },
+            ),
+        )
+
+    val alphabetical: List<AppInfo> = sorted.map { it.first }
 
     private fun initialKey(label: String): Char {
         val c = label.firstOrNull { !it.isWhitespace() }?.uppercaseChar() ?: '#'
         return if (c.isLetter()) c else '#'
     }
 
-    val letterIndex: List<Char> =
-        alphabetical.map { initialKey(it.label) }
-            .filter { it.isLetter() }
-            .distinct()
+    /** A–Z rail, derived from the sort pass rather than re-scanning every label. */
+    val letterIndex: List<Char> = sorted.mapNotNull { it.second.takeIf(Char::isLetter) }.distinct()
 
     val ecosystem: List<EcosystemSlot> = EcosystemSlot.build(
         entries = MaginRegistry.entries,

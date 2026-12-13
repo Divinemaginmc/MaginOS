@@ -19,8 +19,25 @@ data class AppInfo(
     /** Stable identity used in preferences and Room. */
     val key: AppKey = AppKey(packageName, activityName, userSerial),
 ) {
+    /**
+     * Initial shown on the placeholder tile. Skips leading whitespace so it always
+     * agrees with the drawer's A–Z ordering key.
+     */
     val initial: Char
         get() = label.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: '#'
+
+    /**
+     * Pre-folded search material.
+     *
+     * Search runs on every keystroke over the whole index. Folding each label,
+     * package name and camel-case acronym inside the scorer meant allocating
+     * O(apps) strings *per keystroke*. Computing them once per [AppInfo] (which
+     * changes only when the app index changes) removes that allocation entirely.
+     */
+    val searchFields: SearchFields = SearchFields.of(label, packageName)
+
+    /** Stable tie-breaker for ranked results; avoids a string join per comparison. */
+    val searchSortKey: String = label.lowercase()
 
     companion object {
         const val NO_USER = -1L
@@ -71,4 +88,25 @@ sealed interface LaunchResult {
     data object Launched : LaunchResult
     data object Missing : LaunchResult
     data class Denied(val reason: String?) : LaunchResult
+}
+
+/**
+ * Folded strings used by [io.github.divinemaginmc.maginos.search.SearchEngine].
+ *
+ * Immutable value type so the work is done once, at index time, never per frame.
+ */
+data class SearchFields(
+    val foldedLabel: String,
+    val foldedPackage: String,
+    val camelInitials: String,
+) {
+    companion object {
+        fun of(label: String, packageName: String): SearchFields =
+            SearchFields(
+                foldedLabel = label.lowercase(),
+                foldedPackage = packageName.lowercase(),
+                // "MaginMemory" -> "mm"
+                camelInitials = label.filter { it.isUpperCase() }.lowercase(),
+            )
+    }
 }

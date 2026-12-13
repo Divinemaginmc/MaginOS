@@ -23,6 +23,9 @@ object SearchEngine {
     private const val SCORE_CONTAINS = 350
     private const val SCORE_PACKAGE = 150
 
+    /** Avoids pre-sizing result lists for very large indexes. */
+    private const val LIMIT_HINT = 512
+
     data class Result(val app: AppInfo, val score: Int)
 
     fun search(apps: List<AppInfo>, rawQuery: String, limit: Int = 60): List<AppInfo> {
@@ -35,23 +38,22 @@ object SearchEngine {
         val query = rawQuery.trim()
         if (query.isEmpty()) return emptyList()
         val q = query.lowercase()
-        val results = ArrayList<Result>(apps.size)
+        val results = ArrayList<Result>(minOf(apps.size, LIMIT_HINT))
         for (app in apps) {
-            val score = score(app, q, query) ?: continue
+            val score = score(app, q) ?: continue
             results.add(Result(app, score))
         }
-        results.sortWith(
-            compareByDescending<Result> { it.score }
-                .thenBy { it.app.label.lowercase() }
-                .thenBy { it.app.key.serialized },
-        )
+        // Sort by a decoration computed once per result, not per comparison.
+        results.sortWith(compareByDescending<Result> { it.score }.thenBy { it.app.searchSortKey })
         return results
     }
 
-    private fun score(app: AppInfo, q: String, original: String): Int? {
-        val label = app.label.lowercase()
+    private fun score(app: AppInfo, q: String): Int? {
+        // Folded label, folded package and folded camel-humps are precomputed once per
+        // AppInfo (see [AppInfo.searchFields]) instead of per keystroke per app.
+        val label = app.searchFields.foldedLabel
         if (label.isEmpty()) {
-            return if (app.packageName.lowercase().contains(q)) SCORE_PACKAGE else null
+            return if (app.searchFields.foldedPackage.contains(q)) SCORE_PACKAGE else null
         }
         if (label == q) return SCORE_EXACT
         if (label.startsWith(q)) return SCORE_PREFIX - (label.length - q.length).coerceAtMost(50)
@@ -63,12 +65,10 @@ object SearchEngine {
             if (initials.startsWith(q)) return SCORE_INITIALS
         }
         if (label.contains(q)) return SCORE_CONTAINS
-        if (app.packageName.lowercase().contains(q)) return SCORE_PACKAGE
+        if (app.searchFields.foldedPackage.contains(q)) return SCORE_PACKAGE
         // Acronym over camel-case labels such as "MaginMemory" → mm
-        val camel = app.label.filter { it.isUpperCase() }.lowercase()
+        val camel = app.searchFields.camelInitials
         if (camel.length >= 2 && camel.startsWith(q)) return SCORE_INITIALS - 10
-        // Also allow matching a query against the raw original in case of unusual casing.
-        if (original.isNotEmpty() && label.contains(original.lowercase())) return SCORE_CONTAINS
         return null
     }
 }

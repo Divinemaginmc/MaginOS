@@ -22,3 +22,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "MaginOS"
 include(":app")
+
+// Baseline-profile generation is opt-in: it needs a connected device and
+// downloads benchmark artifacts, so normal builds stay unaffected.
+if (providers.gradleProperty("enableBaselineProfile").orNull == "true") {
+    include(":baselineprofile")
+    include(":macrobenchmark")
+}

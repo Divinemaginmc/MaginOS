@@ -1,0 +1,113 @@
+name: Perf build
+
+# Produces the release-derived, R8-optimized test APK used for real-device
+# performance testing. Kept separate from the fast gate because R8 + resource
+# shrinking take noticeably longer.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: maginos-perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    name: Optimized perf APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant wrapper execute permission
+        run: chmod +x gradlew
+
+      # A *persistent* signing identity is what makes perf builds upgradable.
+      # Supplied as repository secrets; never written into the repository.
+      - name: Restore signing identity (if configured)
+        id: signing
+        env:
+          STORE_B64: ${{ secrets.MAGIN_PERF_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$STORE_B64" ]; then
+            echo "$STORE_B64" | base64 -d > "$RUNNER_TEMP/maginos-perf.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/maginos-perf.jks"
+              echo "storePassword=${{ secrets.MAGIN_PERF_STORE_PASSWORD }}"
+              echo "keyAlias=${{ secrets.MAGIN_PERF_KEY_ALIAS }}"
+              echo "keyPassword=${{ secrets.MAGIN_PERF_KEY_PASSWORD }}"
+            } > perf-signing.properties
+            echo "mode=persistent" >> "$GITHUB_OUTPUT"
+          else
+            # Fallback so a contributor can still produce an optimized build:
+            # an EPHEMERAL debug-key signature. Documented as not upgradable.
+            echo "mode=ephemeral" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Unit tests
+        run: ./gradlew :app:testPerfUnitTest --stacktrace
+
+      - name: Assemble optimized perf APK
+        run: ./gradlew :app:assemblePerf --stacktrace
+
+      - name: Verify the perf APK is genuinely optimized
+        id: verify
+        shell: bash
+        run: |
+          set -eo pipefail
+          BT_ROOT="$ANDROID_HOME/build-tools"
+          BT="$(dirname "$(find "$BT_ROOT" -name aapt2 | sort -V | tail -1)")"
+          APKSIGNER="$BT/apksigner"
+          APK="$(find app/build/outputs/apk/perf -name '*.apk' | sort | tail -1)"
+          [ -n "$APK" ] || { echo "::error::No perf APK produced"; exit 1; }
+
+          echo "### perf APK" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh "$APK" | awk '{print "- size: " $5}' >> "$GITHUB_STEP_SUMMARY"
+
+          "$BT/aapt2" dump badging "$APK" > /tmp/badging.txt
+          grep -Eq "package: name='io\\.github\\.divinemaginmc\\.maginos'" /tmp/badging.txt \
+            || { echo "::error::Unexpected applicationId"; exit 1; }
+          # A debuggable build is not a performance measurement.
+          if grep -q "application-debuggable" /tmp/badging.txt; then
+            echo "::error::perf APK is debuggable"; exit 1
+          fi
+          # Must be signed, or it cannot be installed at all.
+          "$APKSIGNER" verify "$APK" || { echo "::error::perf APK is not signed"; exit 1; }
+          # Baseline profile must be inside the APK.
+          unzip -l "$APK" | grep -q "assets/dexopt/baseline.prof" \
+            && echo "- baseline profile: present" >> "$GITHUB_STEP_SUMMARY" \
+            || echo "- baseline profile: **absent**" >> "$GITHUB_STEP_SUMMARY"
+          # R8 must have produced a mapping, i.e. minification actually ran.
+          test -f "app/build/outputs/mapping/perf/mapping.txt" \
+            && echo "- R8 mapping: present" >> "$GITHUB_STEP_SUMMARY" \
+            || { echo "::error::R8 mapping missing — minification did not run"; exit 1; }
+
+          echo "- signature: ${{ steps.signing.outputs.mode }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload perf APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maginos-perf-apk
+          path: app/build/outputs/apk/perf/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload R8 mapping for deobfuscating crash reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: maginos-perf-mapping
+          path: app/build/outputs/mapping/perf/mapping.txt
+          retention-days: 14
+          if-no-files-found: ignore

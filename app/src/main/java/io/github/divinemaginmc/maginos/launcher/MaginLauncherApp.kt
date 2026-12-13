@@ -3,6 +3,7 @@ package io.github.divinemaginmc.maginos.launcher
 import android.app.Application
 import android.util.Log
 import io.github.divinemaginmc.maginos.data.repo.LauncherRepository
+import io.github.divinemaginmc.maginos.designsystem.IconCache
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,8 +45,15 @@ class MaginLauncherApp : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // Nothing to release eagerly: app icons are owned by the resource system and
-        // we keep no bitmap caches of our own. Kept explicit so it stays that way.
+        // The only bitmap memory the launcher owns is the bounded icon-decode cache.
+        // Release it as soon as the platform hints that memory is getting tight, so a
+        // 4 GB device reclaims it before the OOM killer looks our way.
+        if (level >= TRIM_MEMORY_RUNNING_LOW) IconCache.trim()
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        IconCache.trim()
     }
 
     override fun onTerminate() {

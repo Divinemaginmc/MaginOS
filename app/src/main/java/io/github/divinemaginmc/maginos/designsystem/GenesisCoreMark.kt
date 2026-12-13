@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -30,11 +29,14 @@ import io.github.divinemaginmc.maginos.R
  * The Genesis Core.
  *
  * The signature brand object is rendered dimensional artwork (not emoji, not a
- * vector primitive). This composable frames it with a restrained, non-continuous
- * aurora halo, and respects reduced-motion users.
+ * vector primitive). This composable frames it with a restrained aurora halo and
+ * respects reduced-motion users.
  *
- * Performance: the halo is a single radial-gradient Canvas whose phase only
- * advances while visible, and is disabled entirely under reduced motion.
+ * Performance: the artwork is a pre-rendered bitmap; the halo is two small
+ * Canvases. The halo animation is a slow alpha breath, and it is *not* started at
+ * all when [halo] is false or the user asked for reduced motion — an idle
+ * InfiniteTransition still schedules a frame every vsync, which on a 4 GB device
+ * is a permanent, pointless cost on a screen the user stares at.
  */
 @Composable
 fun GenesisCoreMark(
@@ -44,24 +46,27 @@ fun GenesisCoreMark(
     reducedMotion: Boolean = false,
     contentDescription: String? = null,
 ) {
-    val haloAlpha = if (halo) {
-        if (reducedMotion) {
-            0.55f
-        } else {
-            val transition = rememberInfiniteTransition(label = "core-halo")
-            val a by transition.animateFloat(
-                initialValue = 0.42f,
-                targetValue = 0.66f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(5200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "core-halo-alpha",
-            )
-            a
-        }
+    // Halo animation only when it can actually be seen and the user allows motion.
+    val animateHalo = halo && !reducedMotion
+    val animatedAlpha = if (animateHalo) {
+        val transition = rememberInfiniteTransition(label = "core-halo")
+        val a by transition.animateFloat(
+            initialValue = 0.42f,
+            targetValue = 0.66f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(5200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "core-halo-alpha",
+        )
+        a
     } else {
         0f
+    }
+    val haloAlpha = when {
+        !halo -> 0f
+        reducedMotion -> 0.55f
+        else -> animatedAlpha
     }
 
     Box(
@@ -101,7 +106,7 @@ fun GenesisCoreMark(
             painter = painterResource(R.drawable.genesis_core),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(size).blur(if (reducedMotion) 0.dp else 0.2.dp),
+            modifier = Modifier.size(size),
         )
     }
 }

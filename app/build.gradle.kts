@@ -1,8 +1,37 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
 }
+
+/**
+ * Signing for optimized test builds.
+ *
+ * The identity is deliberately NOT in source control. It is read from, in order:
+ *   1. environment variables (CI secret path), or
+ *   2. `perf-signing.properties` at the repository root (developer path, git-ignored).
+ *
+ * A *persistent* identity matters: Android refuses to update an installed app when
+ * the signing certificate changes, so performance test builds must keep the same
+ * key to remain safely upgradable.
+ */
+val perfSigning = Properties().apply {
+    val f = rootProject.file("perf-signing.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun perfSecret(env: String, prop: String): String? =
+    System.getenv(env) ?: perfSigning.getProperty(prop)
+
+val perfStoreFile = perfSecret("MAGIN_PERF_STORE_FILE", "storeFile")
+val perfStorePassword = perfSecret("MAGIN_PERF_STORE_PASSWORD", "storePassword")
+val perfKeyAlias = perfSecret("MAGIN_PERF_KEY_ALIAS", "keyAlias")
+val perfKeyPassword = perfSecret("MAGIN_PERF_KEY_PASSWORD", "keyPassword")
+val hasPerfSigning = perfStoreFile != null && perfStorePassword != null &&
+    perfKeyAlias != null && perfKeyPassword != null &&
+    rootProject.file(perfStoreFile).exists()
 
 android {
     namespace = "io.github.divinemaginmc.maginos"
@@ -35,6 +64,53 @@ android {
             // Release signing is intentionally NOT configured in source control.
             // See docs/DEVELOPMENT.md — "Signing without touching the repo".
         }
+
+        /**
+         * Release-derived build for real-device performance testing.
+         *
+         * This exists because a debug APK is not a performance measurement: it is
+         * unminified, unshrunk, debuggable, and carries tooling. `perf` runs the
+         * same optimized code path as `release` while remaining directly
+         * installable with a separate test signing identity.
+         */
+        create("perf") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+
+            applicationIdSuffix = ""
+            versionNameSuffix = ""
+            isDebuggable = false
+            isJniDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isPseudoLocalesEnabled = false
+            isTestCoverageEnabled = false
+            // Keep the mapping for readable crash reports, but never ship it in the APK.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "perf-rules/perf-optimization.pro",
+            )
+            if (hasPerfSigning) {
+                signingConfig = signingConfigs.getByName("perfTest")
+            }
+        }
+    }
+
+    signingConfigs {
+        if (hasPerfSigning) {
+            create("perfTest") {
+                storeFile = rootProject.file(perfStoreFile!!)
+                storePassword = perfStorePassword
+                keyAlias = perfKeyAlias
+                keyPassword = perfKeyPassword
+                // v1 is not needed at minSdk 26; v2/v3 let modern devices verify fast.
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     compileOptions {
@@ -53,6 +129,15 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // Ship the generated Baseline Profile in every optimized build. ART then AOT-
+    // compiles the startup + scroll hot paths at install time instead of waiting
+    // for JIT warm-up on the user's first interactions.
+    baselineProfile {
+        saveInApk = true
+    }
+
+    testBuildType = "perf"
 
     composeOptions {
         // Must match Kotlin 1.9.24. Without this, AGP's default (1.3.2) is used and
