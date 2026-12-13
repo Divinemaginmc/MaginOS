@@ -3,8 +3,12 @@ name: Perf build
 # Produces the release-derived, R8-optimized test APK used for real-device
 # performance testing. Kept separate from the fast gate because R8 + resource
 # shrinking take noticeably longer.
+#
+# contents: write is required for exactly one thing — attaching the finished APK
+# to a prerelease so it can be downloaded without a GitHub login. Nothing is
+# ever pushed to a branch by this workflow.
 permissions:
-  contents: read
+  contents: write
 
 on:
   push:
