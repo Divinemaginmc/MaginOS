@@ -16,6 +16,7 @@ verified in this environment**, and **what only you can verify on a device**.
 | `:app:assembleDebug` | The full Kotlin + Compose + Room + DataStore graph compiles and packages |
 | APK contract check | `applicationId == io.github.divinemaginmc.maginos`, debug signature present, `MaginHomeActivity` in the merged manifest, `android.intent.category.HOME` **and** `LAUNCHER` declared, and no `QUERY_ALL_PACKAGES` / usage-access / accessibility permission |
 | Artifact upload | The debug APK is downloadable as `maginos-debug-apk` |
+| `device.yml` → `connectedDebugAndroidTest` | `HomeLaunchSmokeTest` **starts the real activity** on an API 34 emulator and requires it to reach `RESUMED`, twice (cold start and stop/restart) |
 
 Unit tests are the only tests executed automatically. They are meaningful:
 they caught three real defects during development (drawer ordering across
@@ -46,6 +47,18 @@ permission, no `QUERY_ALL_PACKAGES`, no accessibility service.
 An Android SDK / emulator was **not** available in the authoring environment, so
 the APK itself was produced by CI, not locally. That distinction matters and is
 reported honestly.
+
+### The bug the device gate found
+
+The first APK installed and closed instantly. Instrumentation reproduced it with a
+precise stack trace: `LauncherApps.registerCallback()` builds a `Handler`
+internally, so it is illegal off a `Looper` thread, and `AppRepository` had
+wrapped it in `flowOn(Dispatchers.Default)` during `Application.onCreate`.
+Fixed with the documented `registerCallback(callback, handler)` overload, a
+contained observer coroutine, and an application-scope
+`CoroutineExceptionHandler`. Six instrumentation tests then passed on the
+emulator. Every static gate had been green while the app could not open — which
+is why the device job is now a permanent check and not a one-off.
 
 ---
 

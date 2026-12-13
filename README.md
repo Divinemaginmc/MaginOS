@@ -43,9 +43,33 @@ ecosystem — and the foundation it will grow from.
 - ✅ **The APK was inspected.** ~11 MB debug build, targeting SDK 35 with
   minSdk 26, declaring exactly one permission: Android's auto-generated
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
-- ❌ **Not yet run on a physical device or emulator.** Nothing in this repository
-  claims on-device behaviour that has not been observed; the checklist that a
-  device pass must satisfy is in [`docs/TESTING.md`](docs/TESTING.md).
+- ✅ **Home actually launches.** The `Device smoke test` workflow boots an
+  API 34 emulator and runs instrumentation that starts the real activity and
+  requires it to reach `RESUMED`. This gate exists because it caught a genuine
+  startup crash that every static check had passed (see below).
+- ⏳ **Not yet exercised on a physical phone**, and the older-hardware questions
+  (4 GB RAM scrolling, OEM Home choosers, work profiles) are still open. The
+  checklist is in [`docs/TESTING.md`](docs/TESTING.md).
+
+### A crash that static checks could not catch
+
+The first build installed fine and closed immediately. The cause was real, not a
+packaging problem:
+
+```
+Can't create handler inside thread Thread[DefaultDispatcher-worker-1,5,main]
+that has not called Looper.prepare()
+    at android.content.pm.LauncherApps.registerCallback(LauncherApps.java:1677)
+    at AppRepository$observeChanges$1.invokeSuspend(AppRepository.kt:249)
+```
+
+`LauncherApps.registerCallback()` builds a `Handler` internally and therefore must
+run on a thread with a `Looper`; the repository had wrapped it in
+`.flowOn(Dispatchers.Default)`. It ran during `Application.onCreate`, so the
+exception was fatal before the first frame. It is fixed by passing a
+main-`Looper` `Handler` (the documented overload), containing the observer
+coroutine, and adding an application-scope `CoroutineExceptionHandler` so no
+background failure can ever kill the launcher again.
 
 ### Design preview
 
