@@ -26,7 +26,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set +e
+            echo "== boot ==" > /tmp/out.txt
+            adb wait-for-device
+            adb shell getprop sys.boot_completed >> /tmp/out.txt 2>&1
             ./gradlew :app:assemblePerf --console=plain > /tmp/p.log 2>&1
+            echo "build_exit=$?" >> /tmp/out.txt
+            tail -5 /tmp/p.log >> /tmp/out.txt
             APK=$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | sort | tail -1)
             adb logcat -c
             adb install -r "$APK" > /tmp/inst.log 2>&1; echo "install=$?" > /tmp/out.txt
