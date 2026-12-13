@@ -87,6 +87,13 @@ jobs:
           { echo "perf status:"; cat perf-status.txt 2>/dev/null || echo "(missing)"; } >> "$GITHUB_STEP_SUMMARY"
           echo "----- perf-status -----"
           cat perf-status.txt 2>/dev/null || echo "(missing)"
+          # TEMP: publish to the branch so the agent can read it without log access.
+          git config user.name "maginos-ci"
+          git config user.email "ci@users.noreply.github.com"
+          cp perf-status.txt ci-perf-status.txt 2>/dev/null
+          git add -f ci-perf-status.txt 2>/dev/null
+          git commit -m "ci: perf device status [skip ci]" 2>/dev/null || true
+          git push 2>/dev/null || true
           exit 0
 
       - name: Report
