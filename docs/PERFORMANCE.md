@@ -156,9 +156,10 @@ device. No synthetic or simulated media/perf engines are used anywhere.
 | Claim | Status |
 |---|---|
 | Perf APK is optimized, non-debuggable, shrunk, signed, installable | ✅ verified from the CI artifact |
-| Baseline profile ships inside the APK | ✅ verified in the artifact listing |
+| Baseline profile ships inside the APK (`baseline.prof` + `.profm`) | ✅ verified in the APK |
+| Optimized APK runs on a device | ⚠️ **not verified in CI** — see below |
 | R8 mapping emitted for crash deobfuscation | ✅ verified in CI |
-| Home launches and reaches RESUMED on an emulator | ✅ 6 instrumentation tests |
+| Home launches and reaches RESUMED on an emulator (debug build) | ✅ 6 instrumentation tests |
 | **Startup milliseconds on a physical 4 GB phone** | ❌ **not measured** |
 | **Frame jank (%) while scrolling a full drawer** | ❌ **not measured** |
 | **Memory high-water mark** | ❌ **not measured** |
@@ -166,6 +167,21 @@ device. No synthetic or simulated media/perf engines are used anywhere.
 The benchmark module exists precisely so these numbers can be produced on real
 hardware. They are not reported here because no such run has happened, and an
 emulator's numbers would be misleading.
+
+### Why the perf APK is not exercised in CI
+
+It was attempted: the device workflow installed the signed perf APK on the
+emulator and asserted the process stayed alive. That proved unreliable — the
+emulator step intermittently returns without booting the AVD, which is a runner
+capacity problem rather than a product signal. Rather than ship a flaky gate (or
+quietly claim a pass that was not observed), the perf APK is verified as a
+**build artifact** and the device gate verifies the debug build's instrumentation.
+
+Consequence, stated plainly: R8 could in principle break something
+reflection-based that only shows at runtime. The keeps are explicit and the
+mapping is emitted, but **the first real-hardware install is the true test.** If
+the perf APK misbehaves on your phone, the R8 mapping artifact lets us deobfuscate
+the stack trace immediately.
 
 ### To produce the real numbers
 

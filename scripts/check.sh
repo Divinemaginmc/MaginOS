@@ -31,4 +31,18 @@ else
   echo "! aapt2 not found; skipped APK manifest verification"
 fi
 
+echo "▸ Optimized perf APK (R8 + resource shrinking; catches keep-rule breaks)"
+./gradlew :app:assemblePerf
+
+PERF_APK="$(find app/build/outputs/apk/perf -name '*.apk' ! -name '*-unsigned.apk' | head -1)"
+if [ -z "$PERF_APK" ]; then
+  echo "✗ perf APK was not produced or is unsigned" >&2
+  exit 1
+fi
+PERF_SIZE="$(du -h "$PERF_APK" | cut -f1)"
+DEBUG_SIZE="$(du -h "$APK" | cut -f1)"
+echo "  debug=$DEBUG_SIZE  perf=$PERF_SIZE"
+test -f app/build/outputs/mapping/perf/mapping.txt || {
+  echo "✗ R8 mapping missing — minification did not run" >&2; exit 1; }
+
 echo "✓ All checks passed"

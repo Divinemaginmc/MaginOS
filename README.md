@@ -100,8 +100,12 @@ screenshot.*
 ## Build
 
 ```bash
-# Debug APK (needs JDK 17 and Android SDK platform 35 + build-tools 35.0.0)
+# Debug APK for development (needs JDK 17 and Android SDK platform 35)
 ./gradlew :app:assembleDebug
+
+# Optimized APK for real-device performance testing — install THIS to judge speed.
+# R8 full mode, resource shrinking, non-debuggable, ~1.7 MB instead of ~10.3 MB.
+./gradlew :app:assemblePerf
 
 # Tests and lint
 ./gradlew :app:testDebugUnitTest :app:lintDebug
@@ -110,12 +114,25 @@ screenshot.*
 ./scripts/check.sh
 ```
 
-CI (`.github/workflows/android.yml`) runs tests → lint → assemble, then verifies
-the packaged APK's application id, debug signature and HOME category, and uploads
-`maginos-debug-apk`. Minimal permissions: `contents: read`.
+Do not benchmark a debug APK; it is unminified, unshrunk and debuggable. The
+`perf` variant runs the same optimized code path as release and is the build to
+install on a real phone. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
-Signing: release signing is deliberately unconfigured in source. See
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+### Workflows
+
+| Workflow | What it proves |
+|---|---|
+| `android.yml` | unit tests, lint, debug APK builds, APK contract check (id, signature, HOME + LAUNCHER, no privileged permissions) |
+| `perf.yml` | the optimized `perf` APK builds, is **signed and non-debuggable**, R8 mapping is emitted, baseline profile is packaged |
+| `device.yml` | Home actually launches on an emulator and reaches `RESUMED` |
+
+All three use `contents: read` only.
+
+Signing: release signing is deliberately unconfigured in source. The `perf`
+variant uses a separate test identity from environment variables or a git-ignored
+`perf-signing.properties`, and can never commit credentials. See
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) and
+[`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 ---
 
@@ -127,6 +144,7 @@ Signing: release signing is deliberately unconfigured in source. See
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — phases, scope boundaries, engineering guardrails
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — build, signing, repository protection
 - [`docs/TESTING.md`](docs/TESTING.md) — what CI proves, device checklist, instrumented tests
+- [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — the optimized `perf` build, runtime optimizations, benchmark tooling, and what remains unmeasured
 
 ---
 
