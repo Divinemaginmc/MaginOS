@@ -1,8 +1,10 @@
 name: Device smoke test
-# Temporary workflow: boot a real emulator, install the APK and start Home.
+# Boots a real emulator and proves Home launches. See .github/workflows/README.md.
 permissions:
-  contents: write
-on: push
+  contents: read
+on:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   emulator:
@@ -10,9 +12,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: arena/e46aa8de-maginos
-          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -28,7 +27,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run Home on the emulator
+      - name: Launch Home on an emulator
         id: run
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
@@ -42,42 +41,30 @@ jobs:
             set +e
             adb logcat -c || true
             ./gradlew :app:connectedDebugAndroidTest --console=plain > /tmp/test.log 2>&1
-            TEST_EXIT=$?
-            echo "$TEST_EXIT" > /tmp/test-exit.txt
+            echo "$?" > /tmp/exit.txt
             adb logcat -d -v brief > /tmp/logcat.txt || true
             adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity || true
-            sleep 6
-            adb shell pidof io.github.divinemaginmc.maginos || echo "PROCESS NOT RUNNING"
-            adb exec-out screencap -p > /tmp/home.png || true
-            adb logcat -d -v brief > /tmp/logcat2.txt || true
+            sleep 5
+            adb shell pidof io.github.divinemaginmc.maginos || echo "PROCESS NOT RUNNING" > /tmp/pid.txt
             exit 0
 
-      - name: Publish diagnostics to the branch
+      - name: Report
+        if: always()
         run: |
-          set +e
           {
-            echo "# Device smoke test"
+            echo "### connectedDebugAndroidTest exit: $(cat /tmp/exit.txt 2>/dev/null)"
             echo
-            echo "connectedDebugAndroidTest exit: $(cat /tmp/test-exit.txt 2>/dev/null)"
-            echo
-            echo "## Instrumentation summary"
             echo '```'
-            tail -50 /tmp/test.log 2>/dev/null
+            tail -30 /tmp/test.log 2>/dev/null
             echo '```'
             echo
-            echo "## FATAL EXCEPTION"
+            echo '#### Crash traces'
             echo '```'
-            grep -n -A45 "FATAL EXCEPTION" /tmp/logcat.txt /tmp/logcat2.txt 2>/dev/null | head -160
+            grep -A40 "FATAL EXCEPTION" /tmp/logcat.txt 2>/dev/null | head -80
             echo '```'
-            echo
-            echo "## Crashes after am start"
-            echo '```'
-            grep -n -A45 "FATAL EXCEPTION" /tmp/logcat2.txt 2>/dev/null | head -120
-            echo '```'
-          } > device-failure.md
-          git config user.name "maginos-ci"
-          git config user.email "ci@users.noreply.github.com"
-          git add device-failure.md
-          git commit -m "ci: device diagnostics [skip ci]" || true
-          git push || true
-          exit 0
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if Home did not run
+        run: |
+          test "$(cat /tmp/exit.txt 2>/dev/null)" = "0" || {
+            echo "::error::Instrumentation failed — Home did not reach RESUMED"; exit 1; }
