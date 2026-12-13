@@ -126,27 +126,41 @@ jobs:
           retention-days: 14
 
       # A release asset needs no login on a public repo, so the phone can fetch it
-      # directly. Only on this branch, and never overwriting an existing tag.
-      - name: Attach the APK to a GitHub Release
+      # directly. One fixed tag is reused (asset clobbered) rather than a tag per
+      # run, so there is a single permanent download URL and no release spam.
+      - name: Publish the APK to the stable perf release
         if: github.ref == 'refs/heads/arena/e46aa8de-maginos'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          TAG="perf-${{ github.run_number }}"
+          TAG="perf-latest"
           {
             echo "Optimized **perf** build of Magin OS — directly installable."
             echo
             echo "- Built from \`${GH_SHA:0:8}\` by run [#${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})."
             echo "- R8 full mode + resource shrinking, **not debuggable**, baseline profile packaged."
-            echo "- Signed with the debug key because no persistent perf identity is configured;"
+            echo "- Signed with the debug key unless a persistent perf identity is configured;"
             echo "  uninstall any existing Magin OS install before sideloading this one."
             echo "- Verify with \`sha256sum -c maginos-os-perf.apk.sha256\`."
             echo
-            echo "This is a test build, not a Play release."
+            echo "This is a test build for real-device performance testing, not a Play release."
+            echo "The asset is replaced on every perf run; the URL never changes."
           } > release-notes.md
-          gh release create "$TAG"             maginos-os-perf.apk maginos-os-perf.apk.sha256             --title "Magin OS perf build #${{ github.run_number }}"             --notes-file release-notes.md             --prerelease             --target "$GH_SHA"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file release-notes.md
+            gh release upload "$TAG" maginos-os-perf.apk maginos-os-perf.apk.sha256 --clobber
+          else
+            gh release create "$TAG" \
+              maginos-os-perf.apk maginos-os-perf.apk.sha256 \
+              --title "Magin OS — latest perf build" \
+              --notes-file release-notes.md \
+              --latest \
+              --target "$GH_SHA"
+          fi
+          echo "### Download" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/maginos-os-perf.apk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload R8 mapping for deobfuscating crash reports
         uses: actions/upload-artifact@v4

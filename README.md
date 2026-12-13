@@ -132,12 +132,12 @@ can be downloaded without a GitHub login. It never pushes to a branch.
 
 ### Install a perf build
 
-Every perf run publishes `maginos-os-perf.apk` plus a `.sha256` to a prerelease
-tagged `perf-<run number>`:
+Every perf run publishes `maginos-os-perf.apk` plus a `.sha256` to one permanent
+release tag, `perf-latest` (the asset is replaced each run, the URL never changes):
 
 ```bash
 # from the phone, or download it from the Releases page
-curl -LO https://github.com/Divinemaginmc/MaginOS/releases/latest/download/maginos-os-perf.apk
+curl -LO https://github.com/Divinemaginmc/MaginOS/releases/download/perf-latest/maginos-os-perf.apk
 ```
 
 The build is signed with the debug key unless a persistent perf identity is
