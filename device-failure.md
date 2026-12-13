@@ -4,6 +4,17 @@ connectedDebugAndroidTest exit:
 
 ## Instrumentation summary
 ```
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so.
+
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeDebugAndroidTestShaders
+> Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :app:compileDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets
+> Task :app:checkDebugAndroidTestDuplicateClasses
+> Task :app:compressDebugAndroidTestAssets FROM-CACHE
 > Task :app:mergeLibDexDebugAndroidTest FROM-CACHE
 > Task :app:mergeDebugAndroidTestJniLibFolders
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
@@ -12,31 +23,20 @@ connectedDebugAndroidTest exit:
 > Task :app:writeDebugAndroidTestSigningConfigVersions
 > Task :app:mergeExtDexDebugAndroidTest
 > Task :app:kspDebugKotlin
-
 > Task :app:compileDebugKotlin
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/home/HomeScreen.kt:378:30 Parameter 'reduced' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/home/HomeScreen.kt:758:5 Parameter 'reducedMotion' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:21:5 Parameter 'query' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:22:5 Parameter 'sections' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:23:5 Parameter 'onQueryChange' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:24:5 Parameter 'onLaunch' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:25:5 Parameter 'onDismiss' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:26:5 Parameter 'askMaginEnabled' is never used
-w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinemaginmc/maginos/search/SearchOverlay.kt:27:5 Parameter 'onOpenSettings' is never used
-
 > Task :app:processDebugJavaRes
 > Task :app:mergeDebugJavaResource
 > Task :app:compileDebugJavaWithJavac
 > Task :app:bundleDebugClassesToCompileJar
-> Task :app:dexBuilderDebug
 > Task :app:kspDebugAndroidTestKotlin
+> Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:mergeProjectDexDebug
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
 > Task :app:compileDebugAndroidTestKotlin
 > Task :app:processDebugAndroidTestJavaRes
 > Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
 > Task :app:compileDebugAndroidTestJavaWithJavac
 > Task :app:dexBuilderDebugAndroidTest
 > Task :app:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
@@ -49,9 +49,9 @@ w: file:///home/runner/work/MaginOS/MaginOS/app/src/main/java/io/github/divinema
 Starting 6 tests on emulator-5554 - 14
 
 Finished 6 tests on emulator-5554 - 14
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/run-1797128582842.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/run-1797128979899.json
 
-BUILD SUCCESSFUL in 3m 59s
+BUILD SUCCESSFUL in 3m 32s
 70 actionable tasks: 65 executed, 5 from cache
 Configuration cache entry stored.
 ```
