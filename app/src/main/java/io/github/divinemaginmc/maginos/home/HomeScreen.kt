@@ -110,8 +110,9 @@ fun HomeRoute(
             .background(GenesisPalette.Background)
             .testTag("home_root"),
     ) {
-        GenesisWallpaper(reduced = prefs.reducedMotion)
-        AuroraWash()
+        GenesisWallpaper()
+        // The aurora wash is decorative: honour reduced-motion by omitting it.
+        if (!prefs.reducedMotion) AuroraWash()
 
         Column(
             modifier = Modifier
@@ -167,7 +168,6 @@ fun HomeRoute(
                 onLaunch = { viewModel.launch(it) },
                 onLongPress = { selectedApp = it },
                 onOpenDrawer = { viewModel.openDrawer() },
-                reducedMotion = prefs.reducedMotion,
             )
 
             Spacer(Modifier.height(12.dp))
@@ -375,7 +375,7 @@ private fun RecentRail(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun GenesisWallpaper(reduced: Boolean) {
+private fun GenesisWallpaper() {
     Image(
         painter = painterResource(R.drawable.wallpaper_genesis),
         contentDescription = null,
@@ -755,7 +755,6 @@ private fun Dock(
     onLaunch: (AppInfo) -> Unit,
     onLongPress: (AppInfo) -> Unit,
     onOpenDrawer: () -> Unit,
-    reducedMotion: Boolean,
 ) {
     val dockDescription = stringResource(R.string.a11y_dock)
     val drawerDescription = stringResource(R.string.drawer_open)
