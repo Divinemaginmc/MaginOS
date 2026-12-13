@@ -27,7 +27,7 @@ Measured from the CI artifact on this branch:
 
 | | debug | perf |
 |---|---|---|
-| APK size | 10.3 MB | **1.7 MB** (−83%) |
+| APK size | 10.03 MiB (10,517,463 B) | **1.84 MiB** (1,925,814 B) — **−82%** |
 | Debuggable | yes | **no** |
 | R8 mapping emitted | no | yes (kept out of the APK) |
 | `assets/dexopt/baseline.prof` | — | present |

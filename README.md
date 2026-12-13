@@ -104,7 +104,7 @@ screenshot.*
 ./gradlew :app:assembleDebug
 
 # Optimized APK for real-device performance testing — install THIS to judge speed.
-# R8 full mode, resource shrinking, non-debuggable, ~1.7 MB instead of ~10.3 MB.
+# R8 full mode, resource shrinking, non-debuggable, 1.84 MiB instead of 10.03 MiB.
 ./gradlew :app:assemblePerf
 
 # Tests and lint
@@ -123,10 +123,26 @@ install on a real phone. See [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 | Workflow | What it proves |
 |---|---|
 | `android.yml` | unit tests, lint, debug APK builds, APK contract check (id, signature, HOME + LAUNCHER, no privileged permissions) |
-| `perf.yml` | the optimized `perf` APK builds, is **signed and non-debuggable**, R8 mapping is emitted, baseline profile is packaged |
+| `perf.yml` | the optimized `perf` APK builds, is **signed and non-debuggable**, R8 mapping is emitted, baseline profile is packaged — then publishes the APK to a prerelease |
 | `device.yml` | Home actually launches on an emulator and reaches `RESUMED` |
 
-All three use `contents: read` only.
+`android.yml` and `device.yml` use `contents: read` only. `perf.yml` needs
+`contents: write` for one thing: attaching the finished APK to a prerelease so it
+can be downloaded without a GitHub login. It never pushes to a branch.
+
+### Install a perf build
+
+Every perf run publishes `maginos-os-perf.apk` plus a `.sha256` to a prerelease
+tagged `perf-<run number>`:
+
+```bash
+# from the phone, or download it from the Releases page
+curl -LO https://github.com/Divinemaginmc/MaginOS/releases/latest/download/maginos-os-perf.apk
+```
+
+The build is signed with the debug key unless a persistent perf identity is
+configured, so **uninstall any existing install first** — a differently-signed
+APK cannot upgrade over it.
 
 Signing: release signing is deliberately unconfigured in source. The `perf`
 variant uses a separate test identity from environment variables or a git-ignored
