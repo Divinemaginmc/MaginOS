@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and below companion to android:dataExtractionRules.
+
+  The application sets android:allowBackup="false", so this file exists only so
+  older platforms see an explicit, empty policy too. Lint requires that any
+  exclude path live under an include list; the cleanest way to include nothing
+  is to include nothing at all, so the document stays empty.
+-->
+<full-backup-content />

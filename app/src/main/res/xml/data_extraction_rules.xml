@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kept as a defensive companion to android:allowBackup="false": some OEM builds and
+  device-transfer flows consult extraction rules even when platform backup is off.
+  Nothing is extracted. The launcher's state is derived from what is installed on
+  this device, and "recently opened from Home" is device-local by design, so a
+  restore elsewhere would surface apps that are not there. Layout transfer is an
+  explicit local export (see docs/ROADMAP.md).
+-->
+<data-extraction-rules>
+    <cloud-backup />
+    <device-transfer />
+</data-extraction-rules>

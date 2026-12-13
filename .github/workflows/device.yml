@@ -1,0 +1,93 @@
+name: Device smoke test
+# Boots a real emulator and proves Home launches. See .github/workflows/README.md.
+permissions:
+  contents: read
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch Home on an emulator
+        id: run
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            ./gradlew :app:connectedDebugAndroidTest --console=plain > /tmp/test.log 2>&1
+            echo "$?" > /tmp/exit.txt
+            adb logcat -d -v brief > /tmp/logcat.txt 2>/dev/null
+            adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity 2>&1 | tail -3
+            sleep 5
+            adb shell pidof io.github.divinemaginmc.maginos > /tmp/perf.txt 2>&1
+            exit 0
+
+      - name: Publish device status
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          {
+            echo "### instrumentation exit: $(cat /tmp/exit.txt 2>/dev/null)"
+            echo "### process alive after launch: $(cat /tmp/perf.txt 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Report
+        if: always()
+        shell: bash
+        run: |
+          # grep exits 1 when nothing matches, which would fail the report itself.
+          set +e
+          {
+            echo "### connectedDebugAndroidTest exit: $(cat /tmp/exit.txt 2>/dev/null)"
+            echo
+            echo '```'
+            tail -30 /tmp/test.log 2>/dev/null
+            echo '```'
+            echo
+            echo '#### Crash traces'
+            echo '```'
+            grep -A40 "FATAL EXCEPTION" /tmp/logcat.txt 2>/dev/null | head -80
+            echo '```'
+            echo
+            echo "#### Optimized (perf) build on device"
+            echo '```'
+            echo "status: $(cat /tmp/perf.txt 2>/dev/null)"
+            grep -E "Status:|LaunchState|TotalTime|WaitTime" /tmp/perfstart.txt 2>/dev/null
+            echo '```'
+            echo '```'
+            grep -A40 "FATAL EXCEPTION" /tmp/perfcat.txt 2>/dev/null | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Fail if Home did not run
+        run: |
+          test "$(cat /tmp/exit.txt 2>/dev/null)" = "0" || {
+            echo "::error::Instrumentation failed — Home did not reach RESUMED"; exit 1; }

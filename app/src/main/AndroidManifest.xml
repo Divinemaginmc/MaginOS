@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Magin OS — GENESIS
+      A genuine Android HOME application.
+
+      Permissions are deliberately minimal. Magin OS does NOT request:
+        • Accessibility Service
+        • Device Administrator
+        • Usage Access (PACKAGE_USAGE_STATS)
+        • SYSTEM_ALERT_WINDOW
+        • Root / shell privileges
+
+      Application discovery relies on LauncherApps (launcher-role aware) and the
+      <queries> visibility declaration below, which is the platform-sanctioned way to
+      see launchable activities without broad installed-app access.
+    -->
+
+    <!--
+      Package visibility: we may discover launchable activities on the device so the
+      drawer can show real apps. This is a narrowly scoped intent query, not QUERY_ALL_PACKAGES.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Needed so the ecosystem registry can report install state via getPackageInfo. -->
+        <package android:name="io.github.divinemaginmc.magin" />
+        <package android:name="io.github.divinemaginmc.maginx" />
+        <package android:name="io.github.divinemaginmc.maginx.agent" />
+        <package android:name="io.github.divinemaginmc.magincut" />
+        <package android:name="io.github.divinemaginmc.magincut.lite" />
+        <package android:name="io.github.divinemaginmc.maginplay" />
+        <package android:name="io.github.divinemaginmc.maginmemory" />
+        <package android:name="io.github.divinemaginmc.maginxlinux" />
+        <package android:name="io.github.divinemaginmc.absolution" />
+        <package android:name="io.github.divinemaginmc.maginground" />
+        <package android:name="io.github.divinemaginmc.opencity" />
+    </queries>
+
+    <application
+        android:name=".launcher.MaginLauncherApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MaginOS"
+        android:enableOnBackInvokedCallback="true"
+        tools:targetApi="35">
+
+        <!--
+          The HOME activity.
+
+          Intent filters are declared SEPARATELY on purpose:
+            1) MAIN / HOME / DEFAULT  → participates in the system Home (launcher) role.
+            2) MAIN / LAUNCHER        → can be opened like an ordinary app while installed
+                                        and NOT yet chosen as Home.
+          Keeping them separate means the activity is a proper launcher candidate and is
+          still launchable from another launcher's drawer for a safe trial run.
+        -->
+        <activity
+            android:name=".launcher.MaginHomeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density|navigation"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.MaginOS">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Explicit deep link for previewing Home settings without leaving the app. -->
+            <intent-filter>
+                <action android:name="io.github.divinemaginmc.maginos.action.SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Small, silent component that lets Settings open the official Home chooser. -->
+        <activity
+            android:name=".settings.MaginSettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title"
+            android:parentActivityName=".launcher.MaginHomeActivity"
+            android:theme="@style/Theme.MaginOS" />
+
+        <!--
+          Home role request helper. Declares the platform's HOME_ROLE intent filter so the
+          system Home settings screen directly lists Magin OS. On API 29+ we additionally use
+          RoleManager#createRequestRoleIntent(HOME) for the official in-app prompt.
+        -->
+        <activity
+            android:name=".launcher.HomeRoleRequestActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MaginOS.Transparent" />
+    </application>
+</manifest>

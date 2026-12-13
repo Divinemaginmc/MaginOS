@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Window-level palette only. The full GENESIS palette lives in
+      designsystem/GenesisTheme.kt (single source of truth, see docs/DESIGN_SYSTEM.md);
+      duplicating it here would let the two drift.
+    -->
+    <color name="genesis_background">#07090E</color>
+</resources>

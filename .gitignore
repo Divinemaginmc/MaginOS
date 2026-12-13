@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+.gradle/configuration-cache/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Signing & credentials — never commit
+perf-signing.properties
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+secrets.properties
+
+# Generated APKs / bundles / mapping / outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+mapping.txt
+release/
+
+# Tooling scratch
+/tmp/
+captures/
+.cxx/
