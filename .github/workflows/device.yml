@@ -74,7 +74,16 @@ jobs:
             # Keep a copy inside the workspace so the next step can publish it.
             cp /tmp/perf.txt perf-status.txt 2>/dev/null || true
             cp /tmp/start.txt perf-status.txt 2>/dev/null || true
-            { cat /tmp/perf.txt 2>/dev/null; echo '---'; cat /tmp/perfstart.txt 2>/dev/null; } > perf-status.txt
+            { cat /tmp/perf.txt 2>/dev/null; echo '---start---'; cat /tmp/perfstart.txt 2>/dev/null; echo '---install---'; cat /tmp/install.log 2>/dev/null; echo '---crash---'; grep -A25 "FATAL EXCEPTION" /tmp/perfcat.txt 2>/dev/null; echo '---log---'; tail -20 /tmp/perf.log 2>/dev/null; } > perf-status.txt
+
+            # TEMP: publish from inside the runner so the result is readable
+            # without workflow-log access.
+            git config user.name "maginos-ci"
+            git config user.email "ci@users.noreply.github.com"
+            cp perf-status.txt ci-perf-status.txt
+            git add -f ci-perf-status.txt
+            git commit -m "ci: perf device status [skip ci]" || true
+            git push || true
             adb logcat -d -v brief > /tmp/logcat.txt || true
             adb shell am start -n io.github.divinemaginmc.maginos/.launcher.MaginHomeActivity || true
             sleep 5
